@@ -370,7 +370,7 @@ converts it to CSV text, and uploads it to S3.
 The batch transform job and asynchronous endpoint use the S3 URI (the <code class="docutils literal notranslate"><span class="pre">data</span></code> variable in the code below) as input,
 while the real-time endpoint uses the CSV text (the <code class="docutils literal notranslate"><span class="pre">request</span></code> variable in the code below) directly.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Load the sample data</span>
-</span><span data-line="2"><span class="n">dataset</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">&quot;sample_data/data.csv&quot;</span><span class="p">,</span> <span class="n">parse_dates</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;timestamp&quot;</span><span class="p">])</span>
+</span><span data-line="2"><span class="n">dataset</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">&quot;sample_data/data.csv&quot;</span><span class="p">,</span> <span class="n">parse_dates</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;time&quot;</span><span class="p">])</span>
 </span><span data-line="3">
 </span><span data-line="4"><span class="c1"># Convert the data to CSV text</span>
 </span><span data-line="5"><span class="n">request</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
@@ -383,10 +383,10 @@ while the real-time endpoint uses the CSV text (the <code class="docutils litera
 </span><span data-line="12"><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>The input CSV contains one row per observation, with three columns: <code class="docutils literal notranslate"><span class="pre">id</span></code>, the string identifier of the time series, <code class="docutils literal notranslate"><span class="pre">timestamp</span></code>, the time of the observation, and <code class="docutils literal notranslate"><span class="pre">value</span></code>, the observed value.
+<p>The input CSV contains one row per observation, with three columns: <code class="docutils literal notranslate"><span class="pre">id</span></code>, the string identifier of the time series, <code class="docutils literal notranslate"><span class="pre">time</span></code>, the timestamp of the observation, and <code class="docutils literal notranslate"><span class="pre">value</span></code>, the observed value.
 The timestamps are used only to sort the observations; the time series are assumed to be regularly sampled.
 Multiple time series can be included in the same file, as rows with different <code class="docutils literal notranslate"><span class="pre">id</span></code> values.</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">id,timestamp,value
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">id,time,value
 </span><span data-line="2">A,2026-01-01 00:00:00,26
 </span><span data-line="3">A,2026-01-01 00:30:00,28
 </span><span data-line="4">...
@@ -407,11 +407,15 @@ Multiple time series can be included in the same file, as rows with different <c
 </span><span data-line="3">    <span class="n">primary_container</span><span class="o">=</span><span class="n">ContainerDefinition</span><span class="p">(</span>
 </span><span data-line="4">        <span class="n">image</span><span class="o">=</span><span class="n">ecr_uri</span><span class="p">,</span>
 </span><span data-line="5">        <span class="n">model_data_url</span><span class="o">=</span><span class="n">s3_uri</span><span class="p">,</span>
-</span><span data-line="6">        <span class="n">environment</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;SAGEMAKER_MODEL_SERVER_WORKERS&quot;</span><span class="p">:</span> <span class="s2">&quot;1&quot;</span><span class="p">},</span>
-</span><span data-line="7">    <span class="p">),</span>
-</span><span data-line="8">    <span class="n">execution_role_arn</span><span class="o">=</span><span class="n">role</span><span class="p">,</span>
-</span><span data-line="9">    <span class="n">enable_network_isolation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span data-line="10"><span class="p">)</span>
+</span><span data-line="6">        <span class="n">environment</span><span class="o">=</span><span class="p">{</span>
+</span><span data-line="7">            <span class="s2">&quot;SAGEMAKER_MODEL_SERVER_TIMEOUT&quot;</span><span class="p">:</span> <span class="s2">&quot;3600&quot;</span><span class="p">,</span>
+</span><span data-line="8">            <span class="s2">&quot;TS_MAX_REQUEST_SIZE&quot;</span><span class="p">:</span> <span class="s2">&quot;104857600&quot;</span><span class="p">,</span>
+</span><span data-line="9">            <span class="s2">&quot;TS_MAX_RESPONSE_SIZE&quot;</span><span class="p">:</span> <span class="s2">&quot;104857600&quot;</span><span class="p">,</span>
+</span><span data-line="10">        <span class="p">},</span>
+</span><span data-line="11">    <span class="p">),</span>
+</span><span data-line="12">    <span class="n">execution_role_arn</span><span class="o">=</span><span class="n">role</span><span class="p">,</span>
+</span><span data-line="13">    <span class="n">enable_network_isolation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span data-line="14"><span class="p">)</span>
 </span></pre></div>
 </div>
 </section>
@@ -456,7 +460,7 @@ This option fits periodic processing, for instance a daily or weekly scan of the
 </span><span data-line="31">
 </span><span data-line="32"><span class="n">batch_predictions</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
 </span><span data-line="33">    <span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">(</span><span class="n">batch_predictions</span><span class="p">),</span>
-</span><span data-line="34">    <span class="n">parse_dates</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;timestamp&quot;</span><span class="p">]</span>
+</span><span data-line="34">    <span class="n">parse_dates</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;time&quot;</span><span class="p">]</span>
 </span><span data-line="35"><span class="p">)</span>
 </span></pre></div>
 </div>
@@ -500,7 +504,7 @@ This option fits applications that need the result immediately, with payloads of
 </span><span data-line="32"><span class="c1"># Extract the reconstructions from the response</span>
 </span><span data-line="33"><span class="n">real_time_predictions</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
 </span><span data-line="34">    <span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">body</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">()),</span>
-</span><span data-line="35">    <span class="n">parse_dates</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;timestamp&quot;</span><span class="p">]</span>
+</span><span data-line="35">    <span class="n">parse_dates</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;time&quot;</span><span class="p">]</span>
 </span><span data-line="36"><span class="p">)</span>
 </span><span data-line="37">
 </span><span data-line="38"><span class="c1"># Delete the endpoint and the endpoint configuration</span>
@@ -572,7 +576,7 @@ The S3 location of the response is specified in the endpoint configuration.</p>
 </span><span data-line="53">
 </span><span data-line="54"><span class="n">async_predictions</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
 </span><span data-line="55">    <span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">(</span><span class="n">async_predictions</span><span class="p">),</span>
-</span><span data-line="56">    <span class="n">parse_dates</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;timestamp&quot;</span><span class="p">]</span>
+</span><span data-line="56">    <span class="n">parse_dates</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;time&quot;</span><span class="p">]</span>
 </span><span data-line="57"><span class="p">)</span>
 </span><span data-line="58">
 </span><span data-line="59"><span class="c1"># Delete the endpoint and the endpoint configuration</span>
@@ -583,8 +587,8 @@ The S3 location of the response is specified in the endpoint configuration.</p>
 </section>
 <section id="inference-outputs">
 <h3>4.7 Inference outputs<a class="headerlink" href="#inference-outputs" title="Link to this heading">¶</a></h3>
-<p>All three inference options return the input data, sorted by <code class="docutils literal notranslate"><span class="pre">id</span></code> and <code class="docutils literal notranslate"><span class="pre">timestamp</span></code>, with an additional <code class="docutils literal notranslate"><span class="pre">reconstruction</span></code> column containing the model output. The reconstructions are the same across the three options, up to a largest absolute difference of <span class="math notranslate nohighlight">\(1.5 \times 10^{-5}\)</span>.</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">id,timestamp,value,reconstruction
+<p>All three inference options return the input data, sorted by <code class="docutils literal notranslate"><span class="pre">id</span></code> and <code class="docutils literal notranslate"><span class="pre">time</span></code>, with an additional <code class="docutils literal notranslate"><span class="pre">reconstruction</span></code> column containing the model output. The reconstructions are the same across the three options, up to a largest absolute difference of <span class="math notranslate nohighlight">\(1.5 \times 10^{-5}\)</span>.</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">id,time,value,reconstruction
 </span><span data-line="2">A,2026-01-01 00:00:00,26,21.56
 </span><span data-line="3">A,2026-01-01 00:30:00,28,22.41
 </span><span data-line="4">...

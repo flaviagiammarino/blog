@@ -242,7 +242,7 @@ while the real-time endpoint uses the CSV text (the ``request`` variable in the 
 .. code:: python
 
     # Load the sample data
-    dataset = pd.read_csv("sample_data/data.csv", parse_dates=["timestamp"])
+    dataset = pd.read_csv("sample_data/data.csv", parse_dates=["time"])
 
     # Convert the data to CSV text
     request = dataset.to_csv(index=False)
@@ -254,13 +254,13 @@ while the real-time endpoint uses the CSV text (the ``request`` variable in the 
         key="sample_data/data.csv"
     )
 
-The input CSV contains one row per observation, with three columns: ``id``, the string identifier of the time series, ``timestamp``, the time of the observation, and ``value``, the observed value.
+The input CSV contains one row per observation, with three columns: ``id``, the string identifier of the time series, ``time``, the timestamp of the observation, and ``value``, the observed value.
 The timestamps are used only to sort the observations; the time series are assumed to be regularly sampled.
 Multiple time series can be included in the same file, as rows with different ``id`` values.
 
 .. code:: text
 
-    id,timestamp,value
+    id,time,value
     A,2026-01-01 00:00:00,26
     A,2026-01-01 00:30:00,28
     ...
@@ -283,7 +283,11 @@ After that, the notebook creates the model, which combines the inference image i
         primary_container=ContainerDefinition(
             image=ecr_uri,
             model_data_url=s3_uri,
-            environment={"SAGEMAKER_MODEL_SERVER_WORKERS": "1"},
+            environment={
+                "SAGEMAKER_MODEL_SERVER_TIMEOUT": "3600",
+                "TS_MAX_REQUEST_SIZE": "104857600",
+                "TS_MAX_RESPONSE_SIZE": "104857600",
+            },
         ),
         execution_role_arn=role,
         enable_network_isolation=True,
@@ -335,7 +339,7 @@ The batch transform job reads the input data from S3 and writes the reconstructi
 
     batch_predictions = pd.read_csv(
         io.StringIO(batch_predictions),
-        parse_dates=["timestamp"]
+        parse_dates=["time"]
     )
 
 4.5 Real-time inference
@@ -382,7 +386,7 @@ The real-time endpoint is invoked with the same CSV text that was uploaded to S3
     # Extract the reconstructions from the response
     real_time_predictions = pd.read_csv(
         io.StringIO(response.body.read().decode()),
-        parse_dates=["timestamp"]
+        parse_dates=["time"]
     )
 
     # Delete the endpoint and the endpoint configuration
@@ -457,7 +461,7 @@ The S3 location of the response is specified in the endpoint configuration.
 
     async_predictions = pd.read_csv(
         io.StringIO(async_predictions),
-        parse_dates=["timestamp"]
+        parse_dates=["time"]
     )
 
     # Delete the endpoint and the endpoint configuration
@@ -467,11 +471,11 @@ The S3 location of the response is specified in the endpoint configuration.
 4.7 Inference outputs
 ==============================================================================================================
 
-All three inference options return the input data, sorted by ``id`` and ``timestamp``, with an additional ``reconstruction`` column containing the model output. The reconstructions are the same across the three options, up to a largest absolute difference of :math:`1.5 \times 10^{-5}`.
+All three inference options return the input data, sorted by ``id`` and ``time``, with an additional ``reconstruction`` column containing the model output. The reconstructions are the same across the three options, up to a largest absolute difference of :math:`1.5 \times 10^{-5}`.
 
 .. code:: text
 
-    id,timestamp,value,reconstruction
+    id,time,value,reconstruction
     A,2026-01-01 00:00:00,26,21.56
     A,2026-01-01 00:30:00,28,22.41
     ...
