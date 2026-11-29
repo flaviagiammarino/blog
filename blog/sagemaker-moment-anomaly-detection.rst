@@ -471,7 +471,7 @@ The S3 location of the response is specified in the endpoint configuration.
 4.7 Inference outputs
 ==============================================================================================================
 
-All three inference options return the input data, sorted by ``id`` and ``time``, with an additional ``reconstruction`` column containing the model output. The reconstructions are the same across the three options, up to a largest absolute difference of :math:`1.5 \times 10^{-5}`.
+All three inference options return the input data, sorted by ``id`` and ``time``, with an additional ``reconstruction`` column containing the model output. The reconstructions are the same across the three options, up to a largest absolute difference of :math:`1.6 \times 10^{-5}`.
 
 .. code:: text
 
