@@ -217,7 +217,7 @@ The SageMaker resources are created in the AWS region of the session, which must
     # Suffix for the names of the model, the batch transform job and the endpoints
     suffix = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
 
-The placeholders are set as follows: ``<s3-bucket>`` is the S3 bucket where the input data and the reconstructions are stored; ``<instance-type>`` is the instance type of the batch transform job and the endpoints, for instance ``ml.g4dn.2xlarge``; ``<ecr-uri>`` is the ECR URI of the inference image; ``<s3-uri>`` is the S3 URI of the ``model.tar.gz`` file.
+The placeholders are set as follows: ``<s3-bucket>`` is the S3 bucket where the input data and the reconstructions are stored; ``<instance-type>`` is the EC2 instance type of the batch transform job and the endpoints, for instance ``ml.g4dn.2xlarge``; ``<ecr-uri>`` is the ECR URI of the inference image; ``<s3-uri>`` is the S3 URI of the ``model.tar.gz`` file.
 
 The variable ``role`` is the SageMaker execution role, which SageMaker uses to run the model.
 It needs read and write access to the S3 bucket and permission to pull images from the ECR repository.
