@@ -350,13 +350,7 @@ The SageMaker resources are created in the AWS region of the session, which must
 </span><span data-line="38"><span class="n">suffix</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">&quot;%Y-%m-</span><span class="si">%d</span><span class="s2">-%H-%M-%S&quot;</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>The placeholders are set as follows:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">&lt;s3-bucket&gt;</span></code> is the S3 bucket where the input data and the reconstructions are stored.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&lt;instance-type&gt;</span></code> is the instance type of the batch transform job and the endpoints, for instance <code class="docutils literal notranslate"><span class="pre">ml.g4dn.2xlarge</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&lt;ecr-uri&gt;</span></code> is the ECR URI of the inference image.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&lt;s3-uri&gt;</span></code> is the S3 URI of the <code class="docutils literal notranslate"><span class="pre">model.tar.gz</span></code> file.</p></li>
-</ul>
+<p>The placeholders are set as follows: <code class="docutils literal notranslate"><span class="pre">&lt;s3-bucket&gt;</span></code> is the S3 bucket where the input data and the reconstructions are stored; <code class="docutils literal notranslate"><span class="pre">&lt;instance-type&gt;</span></code> is the instance type of the batch transform job and the endpoints, for instance <code class="docutils literal notranslate"><span class="pre">ml.g4dn.2xlarge</span></code>; <code class="docutils literal notranslate"><span class="pre">&lt;ecr-uri&gt;</span></code> is the ECR URI of the inference image; <code class="docutils literal notranslate"><span class="pre">&lt;s3-uri&gt;</span></code> is the S3 URI of the <code class="docutils literal notranslate"><span class="pre">model.tar.gz</span></code> file.</p>
 <p>The variable <code class="docutils literal notranslate"><span class="pre">role</span></code> is the SageMaker execution role, which SageMaker uses to run the model.
 It needs read and write access to the S3 bucket and permission to pull images from the ECR repository.
 When the notebook runs on a SageMaker notebook instance, <code class="docutils literal notranslate"><span class="pre">get_execution_role()</span></code> returns the IAM role attached to the notebook instance; elsewhere, <code class="docutils literal notranslate"><span class="pre">role</span></code> must be set to the ARN of the role.</p>
