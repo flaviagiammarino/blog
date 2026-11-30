@@ -157,7 +157,7 @@ As the windows overlap, most time steps are reconstructed several times, at diff
 This makes the final reconstruction less dependent on the position of the time step in the window,
 especially for time steps near the edges of the window, where there is context on one side only.
 
-The reconstructions generated with this implementation were compared with those of the original code on the sample data in `Section 4 <#model-usage>`_, and the largest absolute difference was found to be less than :math:`10^{-5}`.
+The reconstructions generated with this implementation were compared with those of the original code on the sample data in `Section 4 <#model-usage>`_, and the largest absolute difference was found to be less than :math:`2 \times 10^{-5}`.
 
 4. Model usage
 **************************************************************************************************************
