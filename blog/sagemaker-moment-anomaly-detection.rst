@@ -220,7 +220,6 @@ The SageMaker resources are created in the AWS region of the session, which must
 The placeholders are set as follows:
 
 - ``<s3-bucket>`` is the S3 bucket where the input data and the reconstructions are stored.
-  It can alternatively be set to the SageMaker default bucket with ``session.default_bucket()``.
 - ``<instance-type>`` is the instance type of the batch transform job and the endpoints, for instance ``ml.g4dn.2xlarge``.
 - ``<ecr-uri>`` is the ECR URI of the inference image.
 - ``<s3-uri>`` is the S3 URI of the ``model.tar.gz`` file.
