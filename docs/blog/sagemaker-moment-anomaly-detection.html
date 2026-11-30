@@ -354,7 +354,7 @@ The SageMaker resources are created in the AWS region of the session, which must
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;s3-bucket&gt;</span></code> is the S3 bucket where the input data and the reconstructions are stored.
 It can alternatively be set to the SageMaker default bucket with <code class="docutils literal notranslate"><span class="pre">session.default_bucket()</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&lt;instance-type&gt;</span></code> is the instance type of the batch transform job and the endpoints, for instance <code class="docutils literal notranslate"><span class="pre">ml.g4dn.xlarge</span></code>. The AWS account needs sufficient quotas for the selected instance type, for both endpoints and transform jobs.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&lt;instance-type&gt;</span></code> is the instance type of the batch transform job and the endpoints, for instance <code class="docutils literal notranslate"><span class="pre">ml.g4dn.2xlarge</span></code>. The AWS account needs sufficient quotas for the selected instance type, for both endpoints and transform jobs.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;ecr-uri&gt;</span></code> is the ECR URI of the inference image.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;s3-uri&gt;</span></code> is the S3 URI of the <code class="docutils literal notranslate"><span class="pre">model.tar.gz</span></code> file.</p></li>
 </ul>
@@ -406,16 +406,11 @@ Multiple time series can be included in the same file, as rows with different <c
 </span><span data-line="2">    <span class="n">model_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;moment-model-</span><span class="si">{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
 </span><span data-line="3">    <span class="n">primary_container</span><span class="o">=</span><span class="n">ContainerDefinition</span><span class="p">(</span>
 </span><span data-line="4">        <span class="n">image</span><span class="o">=</span><span class="n">ecr_uri</span><span class="p">,</span>
-</span><span data-line="5">        <span class="n">model_data_url</span><span class="o">=</span><span class="n">s3_uri</span><span class="p">,</span>
-</span><span data-line="6">        <span class="n">environment</span><span class="o">=</span><span class="p">{</span>
-</span><span data-line="7">            <span class="s2">&quot;SAGEMAKER_MODEL_SERVER_TIMEOUT&quot;</span><span class="p">:</span> <span class="s2">&quot;3600&quot;</span><span class="p">,</span>
-</span><span data-line="8">            <span class="s2">&quot;TS_MAX_REQUEST_SIZE&quot;</span><span class="p">:</span> <span class="s2">&quot;104857600&quot;</span><span class="p">,</span>
-</span><span data-line="9">            <span class="s2">&quot;TS_MAX_RESPONSE_SIZE&quot;</span><span class="p">:</span> <span class="s2">&quot;104857600&quot;</span><span class="p">,</span>
-</span><span data-line="10">        <span class="p">},</span>
-</span><span data-line="11">    <span class="p">),</span>
-</span><span data-line="12">    <span class="n">execution_role_arn</span><span class="o">=</span><span class="n">role</span><span class="p">,</span>
-</span><span data-line="13">    <span class="n">enable_network_isolation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span data-line="14"><span class="p">)</span>
+</span><span data-line="5">        <span class="n">model_data_url</span><span class="o">=</span><span class="n">s3_uri</span>
+</span><span data-line="6">    <span class="p">),</span>
+</span><span data-line="7">    <span class="n">execution_role_arn</span><span class="o">=</span><span class="n">role</span><span class="p">,</span>
+</span><span data-line="8">    <span class="n">enable_network_isolation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span data-line="9"><span class="p">)</span>
 </span></pre></div>
 </div>
 </section>

@@ -221,7 +221,7 @@ The placeholders are set as follows:
 
 - ``<s3-bucket>`` is the S3 bucket where the input data and the reconstructions are stored.
   It can alternatively be set to the SageMaker default bucket with ``session.default_bucket()``.
-- ``<instance-type>`` is the instance type of the batch transform job and the endpoints, for instance ``ml.g4dn.xlarge``. The AWS account needs sufficient quotas for the selected instance type, for both endpoints and transform jobs.
+- ``<instance-type>`` is the instance type of the batch transform job and the endpoints, for instance ``ml.g4dn.2xlarge``. The AWS account needs sufficient quotas for the selected instance type, for both endpoints and transform jobs.
 - ``<ecr-uri>`` is the ECR URI of the inference image.
 - ``<s3-uri>`` is the S3 URI of the ``model.tar.gz`` file.
 
@@ -282,12 +282,7 @@ After that, the notebook creates the model, which combines the inference image i
         model_name=f"moment-model-{suffix}",
         primary_container=ContainerDefinition(
             image=ecr_uri,
-            model_data_url=s3_uri,
-            environment={
-                "SAGEMAKER_MODEL_SERVER_TIMEOUT": "3600",
-                "TS_MAX_REQUEST_SIZE": "104857600",
-                "TS_MAX_RESPONSE_SIZE": "104857600",
-            },
+            model_data_url=s3_uri
         ),
         execution_role_arn=role,
         enable_network_isolation=True,
