@@ -87,6 +87,17 @@ a:hover, .nav-link:hover, #sun-icon:hover, #moon-icon:hover {
     box-shadow: 0 2px 8px var(--sy-c-border);
 }
 
+/* Footer: less space above and below the text than the theme's 1.5rem and
+   1rem, and lighter text */
+.sy-foot {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+}
+
+.sy-foot-copyright {
+    color: var(--c-muted);
+}
+
 /* Home page post cards. The "Read full post" link at the bottom of the card
    is stretched over the whole card, so clicking anywhere opens the post. On
    hover the card lifts with a neutral border and shadow. */
