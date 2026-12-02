@@ -33,16 +33,22 @@ html.dark .theme-icon-sun {
     cursor: pointer;
 }
 
+/* The name is larger than the links, so line them up on the text baseline
+   rather than by their centers */
 .nav-links-group {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: 0.5rem;
+}
+
+.nav-name {
+    align-self: baseline;
 }
 
 
 .nav-link {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     padding: 0.35rem 0.75rem;
     white-space: nowrap;
     display: inline-flex;
@@ -128,7 +134,7 @@ a:hover, .nav-link:hover, #sun-icon:hover, #moon-icon:hover {
    (all posts, by year, author, category and tag) and the About page */
 .heading,
 .about h1 {
-    font-weight: 400 !important;
+    font-weight: 300 !important;
     color: var(--c-muted) !important;
     font-size: 1.35rem !important;
 }
