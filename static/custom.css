@@ -1,9 +1,18 @@
+:root {
+    /* Muted grey for page headings and sidebar titles */
+    --c-muted: var(--gray-11);
+    /* Inter, loaded in templates/partials/webfonts.html */
+    --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+    --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+
 .sy-head-extra {
     display: none !important;
 }
 
 .sy-head-inner {
     padding: 0 !important;
+    justify-content: space-between;
 }
 
 .hamburger {
@@ -40,7 +49,32 @@ html.dark .theme-icon-sun {
     align-items: center;
     gap: 0.35rem;
     text-decoration: none;
+    color: var(--c-muted);
+}
+
+/* Logo and name linking to the home page */
+.nav-brand {
+    font-size: 16px;
+    font-weight: 600;
+    gap: 0.5rem;
     color: inherit;
+}
+
+.nav-logo {
+    width: 24px;
+    height: 24px;
+    margin: 0;
+}
+
+/* Small phones: tighten the navbar so the name and links fit on one line */
+@media (max-width: 400px) {
+    .nav-links-group {
+        gap: 0;
+    }
+
+    .nav-link {
+        padding: 0.35rem 0.5rem;
+    }
 }
 
 a:hover, .nav-link:hover, #sun-icon:hover, #moon-icon:hover {
@@ -53,21 +87,14 @@ a:hover, .nav-link:hover, #sun-icon:hover, #moon-icon:hover {
     box-shadow: 0 2px 8px var(--sy-c-border);
 }
 
-/* Home page post cards. The whole card is a link: keep its text in the normal
-   color on hover and lift the card with a neutral border and shadow instead of
-   the purple link highlight. */
-a.post-card-link,
-a.post-card-link:hover {
-    color: inherit;
-    border-bottom: none;
-    text-decoration: none;
-}
-
-a.post-card-link .card {
+/* Home page post cards. The "Read full post" link at the bottom of the card
+   is stretched over the whole card, so clicking anywhere opens the post. On
+   hover the card lifts with a neutral border and shadow. */
+.post-card .card {
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-a.post-card-link:hover .card {
+.post-card:hover .card {
     border-color: var(--gray-a6);
     box-shadow: 0 4px 16px var(--gray-a4);
 }
@@ -86,14 +113,30 @@ a.post-card-link:hover .card {
     height: 100% !important;
 }
 
-.sd-card-body img {
-    margin-top: auto !important;
+/* Page headings: "Recent posts" on the home page, the post listing pages
+   (all posts, by year, author, category and tag) and the About page */
+.heading,
+.about h1 {
+    font-weight: 400 !important;
+    color: var(--c-muted) !important;
+    font-size: 1.35rem !important;
 }
 
-.heading {
-    font-weight: 400 !important;
-    color: var(--sy-c-light) !important;
-    font-size: 1.6em !important;
+/* Same space below the heading on the post listing pages and the About page */
+.yue .heading,
+.about h1 {
+    margin-bottom: 2rem;
+}
+
+.heading + section .sub-heading {
+    margin-top: 0 !important;
+}
+
+/* The author's name in "Posts by ..." is a link: keep the heading's color and
+   weight, the underline still marks it as a link */
+.heading a {
+    color: inherit;
+    font-weight: inherit;
 }
 
 .sub-heading {
@@ -106,6 +149,222 @@ a.post-card-link:hover .card {
     margin-left:3px;
     margin-top:-1px;
     font-size: 0.9em !important;
+}
+
+/* Home page */
+.home-main {
+    width: 100%;
+    padding-bottom: 2em;
+}
+
+.home-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.5em;
+    margin-bottom: 1em;
+}
+
+/* Opening paragraphs of the post. custom.js cuts the text to what fits in the
+   box and ends it with a "…". */
+.post-card-excerpt {
+    max-height: 11.2em;
+    overflow: hidden;
+    font-size: 0.9em;
+    line-height: 1.6;
+    margin-left: 3px;
+    color: var(--c-muted);
+}
+
+.post-card-excerpt p {
+    margin-bottom: 0.8em;
+}
+
+.post-card-excerpt p:last-child {
+    margin-bottom: 0;
+}
+
+.post-card-more {
+    margin-top: 1em;
+    margin-left: 3px;
+    font-size: 0.9em;
+    font-weight: 500;
+    color: var(--sy-c-link);
+    text-decoration: none;
+}
+
+.post-card-more::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+/* From the width where the cards sit side by side, the page fills the window
+   exactly: the navbar and footer keep their height and the cards take what is
+   left, with the excerpt absorbing the difference. On short windows the cards
+   keep a minimum height and the page scrolls instead. */
+@media (min-width: 768px) {
+    body:has(.home-page) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(40rem, 1fr) auto;
+        min-height: 100vh;
+        min-height: 100dvh;
+    }
+
+    .home-page {
+        width: 100%;
+        min-height: 0;
+    }
+
+    .home-main {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .home-main > .sd-container-fluid {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 0;
+        min-height: 0;
+    }
+
+    .home-main .sd-row {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+
+    .home-main .sd-col,
+    .home-main .post-card {
+        display: flex;
+        min-height: 0;
+    }
+
+    .home-main .post-card,
+    .home-main .sd-card {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .home-main .sd-card,
+    .home-main .sd-card-body {
+        min-height: 0;
+    }
+
+    .home-main .post-card-excerpt {
+        flex: 1 1 0;
+        min-height: 0;
+        max-height: none;
+    }
+}
+
+.post-card-title {
+    font-size: 1.1em;
+    font-weight: 400;
+    margin-left: 3px;
+    margin-bottom: 1em;
+}
+
+.post-card-image {
+    width: 100%;
+    margin: 0 0 1em 0;
+}
+
+/* About page. The page is at least as tall as the window, with the footer at
+   the bottom. */
+body:has(.about-main) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+body:has(.about-main) > .sy-page {
+    width: 100%;
+}
+
+/* Same markup and widths as the text column of a blog post, centered since
+   there are no sidebars */
+.about-main {
+    min-height: 0;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.about h1 {
+    margin-top: 0;
+}
+
+.about a.headerlink {
+    display: none;
+}
+
+/* Calendar icon and "Book a consultation" link under the overview. The link
+   itself keeps the standard link style. */
+.about-booking {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Date, category and tags rows on post cards and post listings */
+.post-meta {
+    display: flex;
+    margin-bottom: 1em;
+}
+
+.post-meta svg {
+    display: inline-block;
+    vertical-align: middle;
+}
+
+/* Post image on post listing pages */
+.post-image {
+    width: 100%;
+    margin: 0 0 1em 0;
+}
+
+/* Figures in posts */
+.figure-block {
+    margin: 2em 0;
+}
+
+.figure-image {
+    width: 100%;
+}
+
+.figure-label {
+    font-weight: 600;
+}
+
+/* Sidebar titles and links */
+.ablog-sidebar-item h3,
+.post-toc h3 {
+    color: var(--c-muted);
+}
+
+.ablog-sidebar-item li a {
+    font-size: 85%;
+}
+
+.ablog-sidebar-item li span {
+    font-size: 90%;
+}
+
+.post-toc {
+    font-size: 85%;
+}
+
+/* 404 page */
+.not-found {
+    padding-top: calc(30vh - var(--sy-s-offset-top));
+    text-align: center;
+}
+
+.yue .not-found a.headerlink {
+    display: none;
 }
 
 /* Right sidebar on post listing pages and post pages */

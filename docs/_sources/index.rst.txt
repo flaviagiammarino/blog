@@ -4,6 +4,7 @@
     :hidden:
 
     blog
+    about
 
 
 

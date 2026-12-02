@@ -47,8 +47,8 @@
           <i class="i-lucide close"></i>
         </button>
         <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4">
-            <div class="localtoc post-toc" style="font-size: 85%;">
-                <h3 style="color: var(--sy-c-light);">
+            <div class="localtoc post-toc">
+                <h3>
                     {{ header }} {{ collection }}
                 </h3>
                 <ul>
@@ -84,14 +84,14 @@
                 </h2>
                     <div class="blog-info-container">
                         <div class="blog-info">
-                            <div style="display:flex;margin-bottom:1em;">
-                                <svg style="display:inline-block;vertical-align:middle;" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-icon lucide-calendar"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+                            <div class="post-meta">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-icon lucide-calendar"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
                                 <div class="post-info">
                                     {{ post.date.strftime(ablog.post_date_format) }}
                                 </div>
                             </div>
-                            <div style="display:flex;margin-bottom:1em;">
-                                <svg style="display:inline-block;vertical-align:middle;" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bookmark-icon lucide-bookmark"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+                            <div class="post-meta">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bookmark-icon lucide-bookmark"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
                                 <div class="post-info">
                                     {{ post.category[0] }}
                                 </div>
@@ -99,8 +99,8 @@
                         </div>
 
                         <div class="blog-info">
-                            <div style="display:flex;margin-bottom:1em;">
-                                <svg style="display:inline-block;vertical-align:middle;" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-tags-icon lucide-tags"><path d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z"/><path d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193"/><circle cx="10.5" cy="6.5" r=".5" fill="currentColor"/></svg>
+                            <div class="post-meta">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-tags-icon lucide-tags"><path d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z"/><path d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193"/><circle cx="10.5" cy="6.5" r=".5" fill="currentColor"/></svg>
                                 <div class="post-info">
                                     {% for tag in post.tags %}
                                         {% if loop.last %}
@@ -113,7 +113,7 @@
                             </div>
                         </div>
                     </div>
-                    <img src="{{ post.image_src }}" alt="{{ post.image_alt }}" style="margin: 0em 0em 1em 0em; width:100%">
+                    <img src="{{ post.image_src }}" alt="{{ post.image_alt }}" class="post-image">
                     <hr>
               </section>
               {% endfor %}

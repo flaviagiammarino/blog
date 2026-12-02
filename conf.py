@@ -76,6 +76,9 @@ blog_languages = {
 }
 blog_default_language = "en"
 
+# Number of opening paragraphs of each post shown on the home page cards
+post_auto_excerpt = 3
+
 skip_injecting_base_ablog_templates = True
 
 # -- Theme configuration options ---------------------------------------------

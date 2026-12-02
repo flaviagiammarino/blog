@@ -85,3 +85,70 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 });
+
+// Home page post cards. The excerpt box gets whatever height the card has
+// left, so cut the text to the last word that fits and end it with a "…".
+// Runs again whenever the box changes size.
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.post-card-excerpt').forEach(function (box) {
+    const paragraphs = Array.from(box.querySelectorAll('p')).map(function (p) {
+      return p.textContent.trim().split(/\s+/);
+    });
+    const total = paragraphs.reduce(function (sum, words) { return sum + words.length; }, 0);
+
+    // Show the first `count` words, followed by a "…" if any are left out
+    function render(count) {
+      box.textContent = '';
+      let left = count;
+      let last = null;
+      paragraphs.forEach(function (words) {
+        if (left <= 0) return;
+        last = document.createElement('p');
+        last.textContent = words.slice(0, left).join(' ');
+        box.appendChild(last);
+        left -= words.length;
+      });
+      if (!last) {
+        last = document.createElement('p');
+        box.appendChild(last);
+      }
+      if (count < total) {
+        last.textContent = last.textContent.replace(/[\s.,;:]+$/, '') + '…';
+      }
+    }
+
+    function fits() {
+      return box.scrollHeight <= box.clientHeight + 1;
+    }
+
+    function fit() {
+      render(total);
+      if (fits()) return;
+      let low = 0;
+      let high = total;
+      while (low < high) {
+        const middle = Math.ceil((low + high) / 2);
+        render(middle);
+        if (fits()) low = middle; else high = middle - 1;
+      }
+      render(low);
+    }
+
+    // On phones the box grows with its text up to a maximum height, so only
+    // its width matters there; on larger screens its height is set by the card.
+    let size = '';
+    function refit() {
+      const capped = getComputedStyle(box).maxHeight !== 'none';
+      const current = box.clientWidth + 'x' + (capped ? 'capped' : box.clientHeight);
+      if (current === size) return;
+      size = current;
+      fit();
+    }
+
+    refit();
+    new ResizeObserver(refit).observe(box);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { size = ''; refit(); });
+    }
+  });
+});

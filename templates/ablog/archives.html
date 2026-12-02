@@ -1,12 +1,12 @@
 {% if ablog.archive %}
 <div class="ablog-sidebar-item ablog__archives">
-  <h3 style="color: var(--sy-c-light);">
+  <h3>
     {{ gettext('Archives') }}
   </h3>
   <ul>
     {% for coll in ablog.archive %} {% if coll %}
     <li>
-      <a style="font-size: 85%" href="{{ pathto(coll.docname) }}">{{ coll }} ({{ coll|length }})</a>
+      <a href="{{ pathto(coll.docname) }}">{{ coll }} ({{ coll|length }})</a>
     </li>
     {% endif %} {% endfor %}
   </ul>

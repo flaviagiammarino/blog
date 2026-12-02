@@ -18,7 +18,7 @@ Zero-shot time series anomaly detection with the MOMENT foundation model on Amaz
 
     <img
         src="https://machine-learning-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/aws-architecture.png"
-        style="width:100%"
+        class="figure-image"
         alt="Architecture diagram of a SageMaker AI model, built from a PyTorch inference image in ECR and model artifacts in S3, serving a real-time endpoint, an asynchronous endpoint and a batch transform job."
     >
 
@@ -74,16 +74,16 @@ The forecasting and classification heads are not pre-trained.
 
 .. raw:: html
 
-    <div style="margin: 2em 0em 2em 0em">
+    <div class="figure-block">
 
     <img
         src="https://machine-learning-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/model-architecture.png"
-        style="width:100%;"
+        class="figure-image"
         alt="Architecture of the MOMENT-1-large reconstruction model."
     >
 
     <p>
-    <span style="font-weight:600">Figure 1:</span>
+    <span class="figure-label">Figure 1:</span>
     <span>Architecture of the MOMENT-1-large reconstruction model.</span>
     </p>
 
@@ -489,16 +489,16 @@ so the largest reconstruction error occurs at the anomaly in each time series.
 
 .. raw:: html
 
-    <div id="figure-2" style="margin: 2em 0em 2em 0em">
+    <div id="figure-2" class="figure-block">
 
     <img
         src="https://machine-learning-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/model-outputs.png"
-        style="width:100%;"
+        class="figure-image"
         alt="Three synthetic time series and their MOMENT reconstructions. The shaded area marks the 24 hours around the largest squared reconstruction error of each time series."
     >
 
     <p>
-    <span style="font-weight:600">Figure 2:</span>
+    <span class="figure-label">Figure 2:</span>
     <span>Three synthetic time series and their MOMENT reconstructions. The shaded area marks the 24 hours around the largest squared reconstruction error of each time series.</span>
     </p>
 

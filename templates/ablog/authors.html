@@ -1,15 +1,15 @@
 {% if ablog.author %}
 <div class="ablog-sidebar-item ablog__authors">
-  <h3 style="color: var(--sy-c-light);">
+  <h3>
     <a href="{{ pathto(ablog.author.path) }}">{{ gettext('Authors') }}</a>
   </h3>
   <ul>
   {% for coll in ablog.author %} {% if coll %}
   <li>
     {% if coll|string == "Flavia Giammarino" %}
-    <a style="font-size: 85%" href="https://www.linkedin.com/in/flaviagiammarino">{{ coll }} ({{ coll|length }})</a>
+    <a href="https://www.linkedin.com/in/flaviagiammarino">{{ coll }} ({{ coll|length }})</a>
     {% else %}
-    <span style="font-size: 90%">{{ coll }} ({{ coll|length }})</span>
+    <span>{{ coll }} ({{ coll|length }})</span>
     {% endif %}
   </li>
   {% endif %} {% endfor %}

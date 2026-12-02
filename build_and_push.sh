@@ -7,5 +7,5 @@ make html
 cp docs/_static/favicon.ico docs/favicon.ico
 git remote set-url origin git@github.com:flaviagiammarino/blog-website.git
 git add --all
-git commit -m "update website"
+git commit -m "update blog"
 git push origin main
