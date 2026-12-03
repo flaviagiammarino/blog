@@ -118,7 +118,7 @@ data-aria-dark="Switch to auto color mode">
                 <div class="sd-card sd-sphinx-override sd-w-100 card docutils">
                     <div class="sd-card-body docutils">
 
-                        <img src="https://machine-learning-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/aws-architecture.png" alt="Architecture diagram of a SageMaker AI model, built from a PyTorch inference image in ECR and model artifacts in S3, serving a real-time endpoint, an asynchronous endpoint and a batch transform job." class="post-card-image">
+                        <img src="https://machine-learning-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/aws-architecture.png" alt="Architecture diagram of a SageMaker AI model, built from a PyTorch inference image in ECR and model artifacts in S3, serving a batch transform job, an asynchronous endpoint and a real-time endpoint." class="post-card-image">
 
                         <p class="post-card-title">
                             Zero-shot time series anomaly detection with the MOMENT foundation model on Amazon SageMaker
@@ -152,7 +152,7 @@ to detect the observations that deviate substantially from their expected values
                         
                             <p>MOMENT generates the reconstruction zero-shot, that is, without further training or fine-tuning.
 Since no training is involved, the Amazon SageMaker deployment includes only an inference image, and no training image.
-The inference image supports batch, real-time and asynchronous inference on single-GPU and multi-GPU instances.</p>
+The inference image supports batch, asynchronous and real-time inference on single-GPU and multi-GPU instances.</p>
                         
                         </div>
 

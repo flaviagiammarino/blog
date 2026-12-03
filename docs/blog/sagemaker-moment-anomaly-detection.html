@@ -155,8 +155,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#inference-inputs">4.2 Inference inputs</a></li>
 <li><a class="reference internal" href="#model-creation">4.3 Model creation</a></li>
 <li><a class="reference internal" href="#batch-transform">4.4 Batch transform</a></li>
-<li><a class="reference internal" href="#real-time-inference">4.5 Real-time inference</a></li>
-<li><a class="reference internal" href="#asynchronous-inference">4.6 Asynchronous inference</a></li>
+<li><a class="reference internal" href="#asynchronous-inference">4.5 Asynchronous inference</a></li>
+<li><a class="reference internal" href="#real-time-inference">4.6 Real-time inference</a></li>
 <li><a class="reference internal" href="#inference-outputs">4.7 Inference outputs</a></li>
 <li><a class="reference internal" href="#cleanup">4.8 Cleanup</a></li>
 </ul>
@@ -177,7 +177,7 @@ data-aria-dark="Switch to auto color mode">
 <img
     src="https://machine-learning-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/aws-architecture.png"
     class="figure-image"
-    alt="Architecture diagram of a SageMaker AI model, built from a PyTorch inference image in ECR and model artifacts in S3, serving a real-time endpoint, an asynchronous endpoint and a batch transform job."
+    alt="Architecture diagram of a SageMaker AI model, built from a PyTorch inference image in ECR and model artifacts in S3, serving a batch transform job, an asynchronous endpoint and a real-time endpoint."
 ><section id="overview">
 <h2>1. Overview<a class="headerlink" href="#overview" title="Link to this heading">¶</a></h2>
 <p>Organizations that monitor sensors, devices or metrics need to detect anomalies across thousands of time series.
@@ -190,7 +190,7 @@ The reconstruction error, which measures the deviation between the data and the 
 to detect the observations that deviate substantially from their expected values.</p>
 <p>MOMENT generates the reconstruction zero-shot, that is, without further training or fine-tuning.
 Since no training is involved, the Amazon SageMaker deployment includes only an inference image, and no training image.
-The inference image supports batch, real-time and asynchronous inference on single-GPU and multi-GPU instances.</p>
+The inference image supports batch, asynchronous and real-time inference on single-GPU and multi-GPU instances.</p>
 <p>The rest of this post is organized as follows.
 <a class="reference external" href="#model-description">Section 2</a> describes the architecture of the MOMENT models.
 <a class="reference external" href="#model-deployment">Section 3</a> explains how to prepare the model artifacts and create the inference image.
@@ -224,7 +224,7 @@ The forecasting and classification heads are not pre-trained.</p>
 <img
     src="https://machine-learning-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/model-architecture.png"
     class="figure-image"
-    alt="Architecture of the MOMENT-1-large reconstruction model."
+    alt="Architecture diagram of the MOMENT-1-large time series foundation model for reconstruction: a window of 512 time steps is normalized, split into 64 patches of 8 time steps, embedded by a linear layer, processed by a 24-block T5 encoder, mapped back to 512 time steps by the reconstruction head, and denormalized."
 >
 
 <p>
@@ -235,7 +235,7 @@ The forecasting and classification heads are not pre-trained.</p>
 </div></section>
 <section id="model-deployment">
 <h2>3. Model deployment<a class="headerlink" href="#model-deployment" title="Link to this heading">¶</a></h2>
-<p>The Amazon SageMaker model is built from two components: the model artifacts stored in Amazon S3 and an inference image stored in Amazon ECR.
+<p>The Amazon SageMaker model is built from two components: the model artifacts stored in Amazon S3 and the inference image stored in Amazon ECR.
 The S3 bucket with the model artifacts and the ECR repository with the inference image must be in the same AWS region.</p>
 <p>To follow along, you will need Docker and the AWS CLI installed on your machine, and an IAM user or role with permissions to create ECR repositories, push images to ECR and upload objects to S3.</p>
 <section id="model-artifacts">
@@ -258,6 +258,7 @@ This step does not require internet access, so the model can be deployed with ne
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">Dockerfile</span></code> extends the AWS Deep Learning Container for PyTorch 2.5.1 GPU inference (Python 3.11, CUDA 12.4)
 with the model code (<code class="docutils literal notranslate"><span class="pre">modules.py</span></code>) and the inference handler (<code class="docutils literal notranslate"><span class="pre">inference.py</span></code>).
+The only dependencies it adds are <code class="docutils literal notranslate"><span class="pre">transformers</span></code> 4.54.1 and <code class="docutils literal notranslate"><span class="pre">safetensors</span></code> 0.8.0.
 <code class="docutils literal notranslate"><span class="pre">build_and_push.sh</span></code> builds the image and pushes it to ECR.</p>
 <section id="model-code">
 <h4>3.2.1 Model code<a class="headerlink" href="#model-code" title="Link to this heading">¶</a></h4>
@@ -269,20 +270,23 @@ The original source code does not support missing values in the <code class="doc
 time series shorter than 512 time steps, but the paper <a class="reference external" href="#references">[1]</a> does not explicitly discuss the quality of the model’s reconstructions
 on shorter time series, where less context is available.
 This implementation therefore requires each time series to have at least 512 time steps and no missing values.</p>
+<p>Unlike the original source code, normalization is implemented as a function that returns the mean and standard deviation of each window, instead of a class that stores them as attributes, so the model keeps no state between calls.</p>
 </section>
 <section id="inference-handler">
 <h4>3.2.2 Inference handler<a class="headerlink" href="#inference-handler" title="Link to this heading">¶</a></h4>
-<p>The inference handler (<code class="docutils literal notranslate"><span class="pre">inference.py</span></code>) replaces the default functions for loading the model (<code class="docutils literal notranslate"><span class="pre">model_fn</span></code>), decoding the request (<code class="docutils literal notranslate"><span class="pre">input_fn</span></code>), running the model (<code class="docutils literal notranslate"><span class="pre">predict_fn</span></code>) and encoding the response (<code class="docutils literal notranslate"><span class="pre">output_fn</span></code>).</p>
-<p>The inference handler expects requests with content type <code class="docutils literal notranslate"><span class="pre">text/csv</span></code>, and returns responses in the same format.
-When the container starts, <code class="docutils literal notranslate"><span class="pre">model_fn</span></code> loads the model and moves it to the GPU.
-When the container receives a request, <code class="docutils literal notranslate"><span class="pre">predict_fn</span></code> runs the model to generate the reconstructions of the input time series.</p>
-<p><code class="docutils literal notranslate"><span class="pre">predict_fn</span></code> splits each time series into overlapping windows of 512 time steps,
+<p>The inference handler (<code class="docutils literal notranslate"><span class="pre">inference.py</span></code>) replaces the default functions for loading the model (<code class="docutils literal notranslate"><span class="pre">model_fn</span></code>), decoding the request (<code class="docutils literal notranslate"><span class="pre">input_fn</span></code>), running the model (<code class="docutils literal notranslate"><span class="pre">predict_fn</span></code>) and encoding the response (<code class="docutils literal notranslate"><span class="pre">output_fn</span></code>). It expects requests with content type <code class="docutils literal notranslate"><span class="pre">text/csv</span></code>, and returns responses in the same format.</p>
+<p>When the container starts, <code class="docutils literal notranslate"><span class="pre">model_fn</span></code> loads the model and moves it to the first GPU.
+On instances with more than one GPU, it also wraps the model in <code class="docutils literal notranslate"><span class="pre">torch.nn.DataParallel</span></code>, which splits each batch of windows across all the GPUs.
+A single worker therefore uses all the GPUs, while additional workers would each load another copy of the model and compete for the same GPU memory.
+For this reason, <code class="docutils literal notranslate"><span class="pre">Dockerfile</span></code> sets <code class="docutils literal notranslate"><span class="pre">SAGEMAKER_MODEL_SERVER_WORKERS</span></code> to 1.</p>
+<p>When the container receives a request, <code class="docutils literal notranslate"><span class="pre">predict_fn</span></code> runs the model to generate the reconstructions of the input time series.
+It splits each time series into overlapping windows of 512 time steps,
 with a stride of 128 time steps. The last window ends at the end of the time series, so that no window needs to be padded.
 The windows of all the time series are stacked together and passed to the model in batches of 256 windows.
 A batch can contain windows of different time series, as the model processes each window independently.
 For each window, the model returns a reconstruction of the same length.</p>
 <p>As the windows overlap, most time steps are reconstructed several times, at different positions in the window.
-<code class="docutils literal notranslate"><span class="pre">predict_fn</span></code> averages the reconstructions of each time step across all the windows that contain it.
+The reconstructions of each time step are averaged across all the windows that contain it.
 This makes the final reconstruction less dependent on the position of the time step in the window,
 especially for time steps near the edges of the window, where there is context on one side only.</p>
 <p>The reconstructions generated with this implementation were compared with those of the original code on the sample data in <a class="reference external" href="#model-usage">Section 4</a>, and the largest absolute difference was found to be less than <span class="math notranslate nohighlight">\(2 \times 10^{-5}\)</span>.</p>
@@ -293,15 +297,14 @@ especially for time steps near the edges of the window, where there is context o
 <h2>4. Model usage<a class="headerlink" href="#model-usage" title="Link to this heading">¶</a></h2>
 <p>The notebook provided in this post’s
 <a class="reference external" href="https://github.com/flaviagiammarino/sagemaker-moment-anomaly-detection/blob/main/sample_notebook.ipynb">GitHub repository</a>
-walks through the usage of the model for batch transform, real-time and asynchronous inference.
+walks through the usage of the model for batch transform, real-time inference and asynchronous inference.
 Inference is performed on a sample dataset of three synthetic time series of 1,000 half-hourly observations each;
 these are used for illustration only, to show the format of the model inputs and outputs.</p>
-<p>Running the notebook requires an IAM role or user with permissions to create and invoke SageMaker resources, and to read, write, list and delete objects in the relevant S3 buckets.</p>
+<p>Running the notebook requires an IAM role or user with permissions to create and invoke SageMaker resources, and to read and write objects in the relevant S3 buckets.</p>
 <section id="setup">
 <h3>4.1 Setup<a class="headerlink" href="#setup" title="Link to this heading">¶</a></h3>
 <p>The notebook uses version 3.30.0 of the SageMaker Python SDK.
-At first, it sets up the SageMaker session and the variables used in the rest of the code.
-The SageMaker resources are created in the AWS region of the session, which must be the same as the region of the S3 bucket and the ECR repository.</p>
+First, it sets up the SageMaker session and the variables used in the rest of the code.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
 </span><span data-line="2"><span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 </span><span data-line="3"><span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span>
@@ -315,44 +318,47 @@ The SageMaker resources are created in the AWS region of the session, which must
 </span><span data-line="11">    <span class="n">TransformS3DataSource</span><span class="p">,</span>
 </span><span data-line="12">    <span class="n">TransformOutput</span><span class="p">,</span>
 </span><span data-line="13">    <span class="n">TransformResources</span><span class="p">,</span>
-</span><span data-line="14">    <span class="n">ProductionVariant</span><span class="p">,</span>
-</span><span data-line="15">    <span class="n">AsyncInferenceConfig</span><span class="p">,</span>
-</span><span data-line="16">    <span class="n">AsyncInferenceOutputConfig</span><span class="p">,</span>
-</span><span data-line="17"><span class="p">)</span>
-</span><span data-line="18">
-</span><span data-line="19"><span class="c1"># SageMaker session</span>
-</span><span data-line="20"><span class="n">session</span> <span class="o">=</span> <span class="n">Session</span><span class="p">()</span>
-</span><span data-line="21">
-</span><span data-line="22"><span class="c1"># SageMaker execution role</span>
-</span><span data-line="23"><span class="n">role</span> <span class="o">=</span> <span class="n">get_execution_role</span><span class="p">()</span>
-</span><span data-line="24">
-</span><span data-line="25"><span class="c1"># S3 bucket for the input data and the reconstructions</span>
-</span><span data-line="26"><span class="n">bucket</span> <span class="o">=</span> <span class="s2">&quot;&lt;s3-bucket&gt;&quot;</span>
-</span><span data-line="27">
-</span><span data-line="28"><span class="c1"># EC2 instance type for the batch transform job and the endpoints</span>
-</span><span data-line="29"><span class="n">instance_type</span> <span class="o">=</span> <span class="s2">&quot;&lt;instance-type&gt;&quot;</span>
-</span><span data-line="30">
-</span><span data-line="31"><span class="c1"># ECR URI of the inference image</span>
-</span><span data-line="32"><span class="n">ecr_uri</span> <span class="o">=</span> <span class="s2">&quot;&lt;ecr-uri&gt;&quot;</span>
-</span><span data-line="33">
-</span><span data-line="34"><span class="c1"># S3 URI of the model artifacts</span>
-</span><span data-line="35"><span class="n">s3_uri</span> <span class="o">=</span> <span class="s2">&quot;&lt;s3-uri&gt;&quot;</span>
-</span><span data-line="36">
-</span><span data-line="37"><span class="c1"># Suffix for the names of the model, the batch transform job and the endpoints</span>
-</span><span data-line="38"><span class="n">suffix</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">&quot;%Y-%m-</span><span class="si">%d</span><span class="s2">-%H-%M-%S&quot;</span><span class="p">)</span>
+</span><span data-line="14">    <span class="n">ModelClientConfig</span><span class="p">,</span>
+</span><span data-line="15">    <span class="n">ProductionVariant</span><span class="p">,</span>
+</span><span data-line="16">    <span class="n">AsyncInferenceConfig</span><span class="p">,</span>
+</span><span data-line="17">    <span class="n">AsyncInferenceClientConfig</span><span class="p">,</span>
+</span><span data-line="18">    <span class="n">AsyncInferenceOutputConfig</span><span class="p">,</span>
+</span><span data-line="19"><span class="p">)</span>
+</span><span data-line="20">
+</span><span data-line="21"><span class="c1"># SageMaker session</span>
+</span><span data-line="22"><span class="n">session</span> <span class="o">=</span> <span class="n">Session</span><span class="p">()</span>
+</span><span data-line="23">
+</span><span data-line="24"><span class="c1"># SageMaker execution role</span>
+</span><span data-line="25"><span class="n">role</span> <span class="o">=</span> <span class="n">get_execution_role</span><span class="p">()</span>
+</span><span data-line="26">
+</span><span data-line="27"><span class="c1"># S3 bucket for the input data and the reconstructions</span>
+</span><span data-line="28"><span class="n">bucket</span> <span class="o">=</span> <span class="s2">&quot;&lt;s3-bucket&gt;&quot;</span>
+</span><span data-line="29">
+</span><span data-line="30"><span class="c1"># SageMaker instance type for the batch transform job and the endpoints</span>
+</span><span data-line="31"><span class="n">instance_type</span> <span class="o">=</span> <span class="s2">&quot;&lt;instance-type&gt;&quot;</span>
+</span><span data-line="32">
+</span><span data-line="33"><span class="c1"># ECR URI of the inference image</span>
+</span><span data-line="34"><span class="n">ecr_uri</span> <span class="o">=</span> <span class="s2">&quot;&lt;ecr-uri&gt;&quot;</span>
+</span><span data-line="35">
+</span><span data-line="36"><span class="c1"># S3 URI of the model artifacts</span>
+</span><span data-line="37"><span class="n">s3_uri</span> <span class="o">=</span> <span class="s2">&quot;&lt;s3-uri&gt;&quot;</span>
+</span><span data-line="38">
+</span><span data-line="39"><span class="c1"># Suffix for the names of the model, the batch transform job and the endpoints</span>
+</span><span data-line="40"><span class="n">suffix</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">&quot;%Y-%m-</span><span class="si">%d</span><span class="s2">-%H-%M-%S&quot;</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>The placeholders are set as follows: <code class="docutils literal notranslate"><span class="pre">&lt;s3-bucket&gt;</span></code> is the S3 bucket where the input data and the reconstructions are stored; <code class="docutils literal notranslate"><span class="pre">&lt;instance-type&gt;</span></code> is the EC2 instance type of the batch transform job and the endpoints, for instance <code class="docutils literal notranslate"><span class="pre">ml.g4dn.2xlarge</span></code>; <code class="docutils literal notranslate"><span class="pre">&lt;ecr-uri&gt;</span></code> is the ECR URI of the inference image; <code class="docutils literal notranslate"><span class="pre">&lt;s3-uri&gt;</span></code> is the S3 URI of the <code class="docutils literal notranslate"><span class="pre">model.tar.gz</span></code> file.</p>
+<p>The placeholders are set as follows: <code class="docutils literal notranslate"><span class="pre">&lt;s3-bucket&gt;</span></code> is the S3 bucket where the input data and the reconstructions are stored; <code class="docutils literal notranslate"><span class="pre">&lt;instance-type&gt;</span></code> is the SageMaker instance type of the batch transform job and the endpoints, for instance <code class="docutils literal notranslate"><span class="pre">ml.g4dn.2xlarge</span></code>; <code class="docutils literal notranslate"><span class="pre">&lt;ecr-uri&gt;</span></code> is the ECR URI of the inference image; <code class="docutils literal notranslate"><span class="pre">&lt;s3-uri&gt;</span></code> is the S3 URI of the <code class="docutils literal notranslate"><span class="pre">model.tar.gz</span></code> file.</p>
 <p>The variable <code class="docutils literal notranslate"><span class="pre">role</span></code> is the SageMaker execution role, which SageMaker uses to run the model.
 It needs read and write access to the S3 bucket and permission to pull images from the ECR repository.
 When the notebook runs on a SageMaker notebook instance, <code class="docutils literal notranslate"><span class="pre">get_execution_role()</span></code> returns the IAM role attached to the notebook instance; elsewhere, <code class="docutils literal notranslate"><span class="pre">role</span></code> must be set to the ARN of the role.</p>
-<p>The variable <code class="docutils literal notranslate"><span class="pre">suffix</span></code> adds the current date and time to the names of the model, the batch transform job and the endpoints, as SageMaker requires these names to be unique within the AWS account and the region.</p>
+<p>The variable <code class="docutils literal notranslate"><span class="pre">suffix</span></code> adds the current date and time to the names of the model, the batch transform job and the endpoints, as SageMaker requires these names to be unique within the AWS account and the AWS region.
+The notebook creates the SageMaker resources in the AWS region of the session, which must be the same as the region of the S3 bucket and the ECR repository.</p>
 </section>
 <section id="inference-inputs">
 <h3>4.2 Inference inputs<a class="headerlink" href="#inference-inputs" title="Link to this heading">¶</a></h3>
 <p>As a next step, the notebook loads the sample data provided in this post’s <a class="reference external" href="https://github.com/flaviagiammarino/sagemaker-moment-anomaly-detection/blob/main/sample_data/data.csv">GitHub repository</a>,
 converts it to CSV text, and uploads it to S3.
-The batch transform job and asynchronous endpoint use the S3 URI (the <code class="docutils literal notranslate"><span class="pre">data</span></code> variable in the code below) as input,
+The batch transform job and the asynchronous endpoint use the S3 URI (the <code class="docutils literal notranslate"><span class="pre">data</span></code> variable in the code below) as input,
 while the real-time endpoint uses the CSV text (the <code class="docutils literal notranslate"><span class="pre">request</span></code> variable in the code below) directly.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Load the sample data</span>
 </span><span data-line="2"><span class="n">dataset</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">&quot;sample_data/data.csv&quot;</span><span class="p">,</span> <span class="n">parse_dates</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;time&quot;</span><span class="p">])</span>
@@ -391,22 +397,31 @@ Multiple time series can be included in the same file, as rows with different <c
 </span><span data-line="2">    <span class="n">model_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;moment-model-</span><span class="si">{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
 </span><span data-line="3">    <span class="n">primary_container</span><span class="o">=</span><span class="n">ContainerDefinition</span><span class="p">(</span>
 </span><span data-line="4">        <span class="n">image</span><span class="o">=</span><span class="n">ecr_uri</span><span class="p">,</span>
-</span><span data-line="5">        <span class="n">model_data_url</span><span class="o">=</span><span class="n">s3_uri</span>
-</span><span data-line="6">    <span class="p">),</span>
-</span><span data-line="7">    <span class="n">execution_role_arn</span><span class="o">=</span><span class="n">role</span><span class="p">,</span>
-</span><span data-line="8">    <span class="n">enable_network_isolation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span data-line="9"><span class="p">)</span>
+</span><span data-line="5">        <span class="n">model_data_url</span><span class="o">=</span><span class="n">s3_uri</span><span class="p">,</span>
+</span><span data-line="6">        <span class="n">environment</span><span class="o">=</span><span class="p">{</span>
+</span><span data-line="7">            <span class="s2">&quot;TS_MAX_REQUEST_SIZE&quot;</span><span class="p">:</span> <span class="s2">&quot;1073741824&quot;</span><span class="p">,</span>
+</span><span data-line="8">            <span class="s2">&quot;TS_MAX_RESPONSE_SIZE&quot;</span><span class="p">:</span> <span class="s2">&quot;2147483647&quot;</span><span class="p">,</span>
+</span><span data-line="9">            <span class="s2">&quot;TS_DEFAULT_RESPONSE_TIMEOUT&quot;</span><span class="p">:</span> <span class="s2">&quot;3600&quot;</span><span class="p">,</span>
+</span><span data-line="10">        <span class="p">},</span>
+</span><span data-line="11">    <span class="p">),</span>
+</span><span data-line="12">    <span class="n">execution_role_arn</span><span class="o">=</span><span class="n">role</span><span class="p">,</span>
+</span><span data-line="13">    <span class="n">enable_network_isolation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span data-line="14"><span class="p">)</span>
 </span></pre></div>
 </div>
+<p>Three TorchServe environment variables are set on the model, so that the container does not reject large requests or stop long-running ones.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">TS_MAX_REQUEST_SIZE</span></code> is set to 1 GB, the largest payload SageMaker accepts for asynchronous inference, which also covers the 100 MB limit of batch transform and the 25 MB limit of real-time inference.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">TS_MAX_RESPONSE_SIZE</span></code> is set to the largest value TorchServe accepts, about 2 GB. This is a conservative setting: the response adds one column to each row of the request, so it is larger than the request, but less than twice its size.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">TS_DEFAULT_RESPONSE_TIMEOUT</span></code> is set to 1 hour, the longest a request can run in a batch transform job or on an asynchronous endpoint; real-time endpoints remain limited to 60 seconds by SageMaker.</p></li>
+</ul>
 </section>
 <section id="batch-transform">
 <h3>4.4 Batch transform<a class="headerlink" href="#batch-transform" title="Link to this heading">¶</a></h3>
-<p>A batch transform job starts a temporary instance, sends the content of the file to the container as one request,
+<p>A batch transform job starts a temporary instance, downloads the inference image and the model artifacts to it,
+sends the content of the input file to the container as one request,
 and writes the response to S3, in a file with the same name as the input file and the <code class="docutils literal notranslate"><span class="pre">.out</span></code> extension.
-The input file is not split into smaller requests, as each request must contain complete time series.
-Batch transform jobs accept payloads of up to 100 MB.
 This option fits periodic processing, for instance a daily or weekly scan of the time series.</p>
-<p>The batch transform job reads the input data from S3 and writes the reconstructions to S3.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Create the batch transform job</span>
 </span><span data-line="2"><span class="n">transform_job</span> <span class="o">=</span> <span class="n">TransformJob</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
 </span><span data-line="3">    <span class="n">transform_job_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;moment-transform-</span><span class="si">{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
@@ -425,31 +440,114 @@ This option fits periodic processing, for instance a daily or weekly scan of the
 </span><span data-line="16">        <span class="n">instance_type</span><span class="o">=</span><span class="n">instance_type</span><span class="p">,</span>
 </span><span data-line="17">        <span class="n">instance_count</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
 </span><span data-line="18">    <span class="p">),</span>
-</span><span data-line="19"><span class="p">)</span>
-</span><span data-line="20">
-</span><span data-line="21"><span class="c1"># Wait for the batch transform job to complete</span>
-</span><span data-line="22"><span class="n">session</span><span class="o">.</span><span class="n">sagemaker_client</span><span class="o">.</span><span class="n">get_waiter</span><span class="p">(</span><span class="s2">&quot;transform_job_completed_or_stopped&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span>
-</span><span data-line="23">    <span class="n">TransformJobName</span><span class="o">=</span><span class="n">transform_job</span><span class="o">.</span><span class="n">transform_job_name</span>
+</span><span data-line="19">    <span class="n">max_payload_in_mb</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+</span><span data-line="20">    <span class="n">max_concurrent_transforms</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+</span><span data-line="21">    <span class="n">model_client_config</span><span class="o">=</span><span class="n">ModelClientConfig</span><span class="p">(</span>
+</span><span data-line="22">        <span class="n">invocations_timeout_in_seconds</span><span class="o">=</span><span class="mi">3600</span><span class="p">,</span>
+</span><span data-line="23">    <span class="p">),</span>
 </span><span data-line="24"><span class="p">)</span>
 </span><span data-line="25">
-</span><span data-line="26"><span class="c1"># Load the reconstructions from S3</span>
-</span><span data-line="27"><span class="n">batch_predictions</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">read_s3_file</span><span class="p">(</span>
-</span><span data-line="28">    <span class="n">bucket</span><span class="o">=</span><span class="n">bucket</span><span class="p">,</span>
-</span><span data-line="29">    <span class="n">key_prefix</span><span class="o">=</span><span class="s2">&quot;batch_predictions/data.csv.out&quot;</span>
-</span><span data-line="30"><span class="p">)</span>
-</span><span data-line="31">
-</span><span data-line="32"><span class="n">batch_predictions</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
-</span><span data-line="33">    <span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">(</span><span class="n">batch_predictions</span><span class="p">),</span>
-</span><span data-line="34">    <span class="n">parse_dates</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;time&quot;</span><span class="p">]</span>
+</span><span data-line="26"><span class="c1"># Wait for the batch transform job to complete</span>
+</span><span data-line="27"><span class="n">session</span><span class="o">.</span><span class="n">sagemaker_client</span><span class="o">.</span><span class="n">get_waiter</span><span class="p">(</span><span class="s2">&quot;transform_job_completed_or_stopped&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span>
+</span><span data-line="28">    <span class="n">TransformJobName</span><span class="o">=</span><span class="n">transform_job</span><span class="o">.</span><span class="n">transform_job_name</span>
+</span><span data-line="29"><span class="p">)</span>
+</span><span data-line="30">
+</span><span data-line="31"><span class="c1"># Load the reconstructions from S3</span>
+</span><span data-line="32"><span class="n">batch_predictions</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">read_s3_file</span><span class="p">(</span>
+</span><span data-line="33">    <span class="n">bucket</span><span class="o">=</span><span class="n">bucket</span><span class="p">,</span>
+</span><span data-line="34">    <span class="n">key_prefix</span><span class="o">=</span><span class="s2">&quot;batch_predictions/data.csv.out&quot;</span>
 </span><span data-line="35"><span class="p">)</span>
+</span><span data-line="36">
+</span><span data-line="37"><span class="n">batch_predictions</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
+</span><span data-line="38">    <span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">(</span><span class="n">batch_predictions</span><span class="p">),</span>
+</span><span data-line="39">    <span class="n">parse_dates</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;time&quot;</span><span class="p">]</span>
+</span><span data-line="40"><span class="p">)</span>
 </span></pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">max_payload_in_mb</span></code> is set to 100, the maximum, and <code class="docutils literal notranslate"><span class="pre">max_concurrent_transforms</span></code> to 1, as SageMaker requires
+their product to be at most 100 MB, and the container processes one request at a time.
+<code class="docutils literal notranslate"><span class="pre">invocations_timeout_in_seconds</span></code> is set to 1 hour, the maximum, so that large requests have time to complete.</p>
+</section>
+<section id="asynchronous-inference">
+<h3>4.5 Asynchronous inference<a class="headerlink" href="#asynchronous-inference" title="Link to this heading">¶</a></h3>
+<p>An asynchronous endpoint is invoked with the S3 URI of the input file. It queues the request, passes the content of the file to the container, and writes the response to S3. The invocation returns immediately, with the S3 location where the response will be written.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Create the endpoint configuration</span>
+</span><span data-line="2"><span class="n">async_endpoint_config</span> <span class="o">=</span> <span class="n">EndpointConfig</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+</span><span data-line="3">    <span class="n">endpoint_config_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;moment-async-endpoint-config-</span><span class="si">{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+</span><span data-line="4">    <span class="n">production_variants</span><span class="o">=</span><span class="p">[</span>
+</span><span data-line="5">        <span class="n">ProductionVariant</span><span class="p">(</span>
+</span><span data-line="6">            <span class="n">variant_name</span><span class="o">=</span><span class="s2">&quot;AllTraffic&quot;</span><span class="p">,</span>
+</span><span data-line="7">            <span class="n">model_name</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">model_name</span><span class="p">,</span>
+</span><span data-line="8">            <span class="n">instance_type</span><span class="o">=</span><span class="n">instance_type</span><span class="p">,</span>
+</span><span data-line="9">            <span class="n">initial_instance_count</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+</span><span data-line="10">        <span class="p">)</span>
+</span><span data-line="11">    <span class="p">],</span>
+</span><span data-line="12">    <span class="n">async_inference_config</span><span class="o">=</span><span class="n">AsyncInferenceConfig</span><span class="p">(</span>
+</span><span data-line="13">        <span class="n">output_config</span><span class="o">=</span><span class="n">AsyncInferenceOutputConfig</span><span class="p">(</span>
+</span><span data-line="14">            <span class="n">s3_output_path</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;s3://</span><span class="si">{</span><span class="n">bucket</span><span class="si">}</span><span class="s2">/async_predictions&quot;</span><span class="p">,</span>
+</span><span data-line="15">            <span class="n">s3_failure_path</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;s3://</span><span class="si">{</span><span class="n">bucket</span><span class="si">}</span><span class="s2">/async_failures&quot;</span><span class="p">,</span>
+</span><span data-line="16">        <span class="p">),</span>
+</span><span data-line="17">        <span class="n">client_config</span><span class="o">=</span><span class="n">AsyncInferenceClientConfig</span><span class="p">(</span>
+</span><span data-line="18">            <span class="n">max_concurrent_invocations_per_instance</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+</span><span data-line="19">        <span class="p">),</span>
+</span><span data-line="20">    <span class="p">),</span>
+</span><span data-line="21"><span class="p">)</span>
+</span><span data-line="22">
+</span><span data-line="23"><span class="c1"># Create the endpoint</span>
+</span><span data-line="24"><span class="n">async_endpoint</span> <span class="o">=</span> <span class="n">Endpoint</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+</span><span data-line="25">    <span class="n">endpoint_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;moment-async-endpoint-</span><span class="si">{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+</span><span data-line="26">    <span class="n">endpoint_config_name</span><span class="o">=</span><span class="n">async_endpoint_config</span><span class="o">.</span><span class="n">endpoint_config_name</span><span class="p">,</span>
+</span><span data-line="27"><span class="p">)</span>
+</span><span data-line="28">
+</span><span data-line="29"><span class="c1"># Wait for the endpoint to be in service</span>
+</span><span data-line="30"><span class="n">session</span><span class="o">.</span><span class="n">sagemaker_client</span><span class="o">.</span><span class="n">get_waiter</span><span class="p">(</span><span class="s2">&quot;endpoint_in_service&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span>
+</span><span data-line="31">    <span class="n">EndpointName</span><span class="o">=</span><span class="n">async_endpoint</span><span class="o">.</span><span class="n">endpoint_name</span>
+</span><span data-line="32"><span class="p">)</span>
+</span><span data-line="33">
+</span><span data-line="34"><span class="c1"># Invoke the endpoint with the S3 URI of the CSV file</span>
+</span><span data-line="35"><span class="n">async_response</span> <span class="o">=</span> <span class="n">async_endpoint</span><span class="o">.</span><span class="n">invoke_async</span><span class="p">(</span>
+</span><span data-line="36">    <span class="n">input_location</span><span class="o">=</span><span class="n">data</span><span class="p">,</span>
+</span><span data-line="37">    <span class="n">content_type</span><span class="o">=</span><span class="s2">&quot;text/csv&quot;</span><span class="p">,</span>
+</span><span data-line="38">    <span class="n">accept</span><span class="o">=</span><span class="s2">&quot;text/csv&quot;</span><span class="p">,</span>
+</span><span data-line="39">    <span class="n">invocation_timeout_seconds</span><span class="o">=</span><span class="mi">3600</span><span class="p">,</span>
+</span><span data-line="40"><span class="p">)</span>
+</span><span data-line="41">
+</span><span data-line="42"><span class="c1"># Wait for the output to be written to S3</span>
+</span><span data-line="43"><span class="k">def</span><span class="w"> </span><span class="nf">s3_exists</span><span class="p">(</span><span class="n">s3_uri</span><span class="p">):</span>
+</span><span data-line="44">    <span class="n">bucket_name</span><span class="p">,</span> <span class="n">key</span> <span class="o">=</span> <span class="n">s3_uri</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">&quot;s3://&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;/&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+</span><span data-line="45">    <span class="k">return</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">session</span><span class="o">.</span><span class="n">list_s3_files</span><span class="p">(</span><span class="n">bucket</span><span class="o">=</span><span class="n">bucket_name</span><span class="p">,</span> <span class="n">key_prefix</span><span class="o">=</span><span class="n">key</span><span class="p">)</span>
+</span><span data-line="46">
+</span><span data-line="47"><span class="k">while</span> <span class="ow">not</span> <span class="n">s3_exists</span><span class="p">(</span><span class="n">async_response</span><span class="o">.</span><span class="n">output_location</span><span class="p">):</span>
+</span><span data-line="48">    <span class="k">if</span> <span class="n">s3_exists</span><span class="p">(</span><span class="n">async_response</span><span class="o">.</span><span class="n">failure_location</span><span class="p">):</span>
+</span><span data-line="49">        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Asynchronous inference failed, see </span><span class="si">{</span><span class="n">async_response</span><span class="o">.</span><span class="n">failure_location</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="50">    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+</span><span data-line="51">
+</span><span data-line="52"><span class="c1"># Load the reconstructions from S3</span>
+</span><span data-line="53"><span class="n">async_predictions</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">read_s3_file</span><span class="p">(</span>
+</span><span data-line="54">    <span class="n">bucket</span><span class="o">=</span><span class="n">bucket</span><span class="p">,</span>
+</span><span data-line="55">    <span class="n">key_prefix</span><span class="o">=</span><span class="n">async_response</span><span class="o">.</span><span class="n">output_location</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;s3://</span><span class="si">{</span><span class="n">bucket</span><span class="si">}</span><span class="s2">/&quot;</span><span class="p">)</span>
+</span><span data-line="56"><span class="p">)</span>
+</span><span data-line="57">
+</span><span data-line="58"><span class="n">async_predictions</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
+</span><span data-line="59">    <span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">(</span><span class="n">async_predictions</span><span class="p">),</span>
+</span><span data-line="60">    <span class="n">parse_dates</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;time&quot;</span><span class="p">]</span>
+</span><span data-line="61"><span class="p">)</span>
+</span><span data-line="62">
+</span><span data-line="63"><span class="c1"># Delete the endpoint and the endpoint configuration</span>
+</span><span data-line="64"><span class="n">async_endpoint</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+</span><span data-line="65"><span class="n">async_endpoint_config</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+</span></pre></div>
+</div>
+<p>This option supports payloads of up to 1 GB and processing times of up to 1 hour,
+and the endpoint can be configured to scale down to zero instances when there are no requests.
+<code class="docutils literal notranslate"><span class="pre">max_concurrent_invocations_per_instance</span></code> is set to 1 in the endpoint configuration, so that the requests wait in the endpoint’s queue rather than in the container, which processes one request at a time.
+In each invocation, <code class="docutils literal notranslate"><span class="pre">invocation_timeout_seconds</span></code> is set to 1 hour, the maximum, so that large requests have time to complete.</p>
 </section>
 <section id="real-time-inference">
-<h3>4.5 Real-time inference<a class="headerlink" href="#real-time-inference" title="Link to this heading">¶</a></h3>
-<p>A real-time endpoint keeps the model running on a persistent instance.
-This option fits applications that need the result immediately, with payloads of up to 25 MB and processing times of up to 60 seconds.</p>
-<p>The real-time endpoint is invoked with the same CSV text that was uploaded to S3, and returns CSV text in the response.</p>
+<h3>4.6 Real-time inference<a class="headerlink" href="#real-time-inference" title="Link to this heading">¶</a></h3>
+<p>A real-time endpoint starts a persistent instance, downloads the inference image and the model artifacts to it, and keeps the container running until the endpoint is deleted.
+The CSV text is sent in the body of the request, and the reconstructions are returned in the body of the response, in the same call.
+This option fits applications that need the result immediately, and supports payloads of up to 25 MB and processing times of up to 60 seconds.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Create the endpoint configuration</span>
 </span><span data-line="2"><span class="n">endpoint_config</span> <span class="o">=</span> <span class="n">EndpointConfig</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
 </span><span data-line="3">    <span class="n">endpoint_config_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;moment-endpoint-config-</span><span class="si">{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
@@ -493,90 +591,18 @@ This option fits applications that need the result immediately, with payloads of
 </span></pre></div>
 </div>
 </section>
-<section id="asynchronous-inference">
-<h3>4.6 Asynchronous inference<a class="headerlink" href="#asynchronous-inference" title="Link to this heading">¶</a></h3>
-<p>An asynchronous endpoint queues the request, passes its contents to the container, and writes the response to S3.
-The invocation returns immediately, with the S3 location where the response will be written.
-This option supports payloads of up to 1 GB and processing times of up to 60 minutes,
-and the endpoint can be scaled down to zero instances when there are no requests.</p>
-<p>The endpoint is invoked with the S3 URI of the same file used by the batch transform job.
-The S3 location of the response is specified in the endpoint configuration.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Create the endpoint configuration</span>
-</span><span data-line="2"><span class="n">async_endpoint_config</span> <span class="o">=</span> <span class="n">EndpointConfig</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
-</span><span data-line="3">    <span class="n">endpoint_config_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;moment-async-endpoint-config-</span><span class="si">{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
-</span><span data-line="4">    <span class="n">production_variants</span><span class="o">=</span><span class="p">[</span>
-</span><span data-line="5">        <span class="n">ProductionVariant</span><span class="p">(</span>
-</span><span data-line="6">            <span class="n">variant_name</span><span class="o">=</span><span class="s2">&quot;AllTraffic&quot;</span><span class="p">,</span>
-</span><span data-line="7">            <span class="n">model_name</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">model_name</span><span class="p">,</span>
-</span><span data-line="8">            <span class="n">instance_type</span><span class="o">=</span><span class="n">instance_type</span><span class="p">,</span>
-</span><span data-line="9">            <span class="n">initial_instance_count</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
-</span><span data-line="10">        <span class="p">)</span>
-</span><span data-line="11">    <span class="p">],</span>
-</span><span data-line="12">    <span class="n">async_inference_config</span><span class="o">=</span><span class="n">AsyncInferenceConfig</span><span class="p">(</span>
-</span><span data-line="13">        <span class="n">output_config</span><span class="o">=</span><span class="n">AsyncInferenceOutputConfig</span><span class="p">(</span>
-</span><span data-line="14">            <span class="n">s3_output_path</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;s3://</span><span class="si">{</span><span class="n">bucket</span><span class="si">}</span><span class="s2">/async_predictions&quot;</span><span class="p">,</span>
-</span><span data-line="15">            <span class="n">s3_failure_path</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;s3://</span><span class="si">{</span><span class="n">bucket</span><span class="si">}</span><span class="s2">/async_failures&quot;</span><span class="p">,</span>
-</span><span data-line="16">        <span class="p">)</span>
-</span><span data-line="17">    <span class="p">),</span>
-</span><span data-line="18"><span class="p">)</span>
-</span><span data-line="19">
-</span><span data-line="20"><span class="c1"># Create the endpoint</span>
-</span><span data-line="21"><span class="n">async_endpoint</span> <span class="o">=</span> <span class="n">Endpoint</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
-</span><span data-line="22">    <span class="n">endpoint_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;moment-async-endpoint-</span><span class="si">{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
-</span><span data-line="23">    <span class="n">endpoint_config_name</span><span class="o">=</span><span class="n">async_endpoint_config</span><span class="o">.</span><span class="n">endpoint_config_name</span><span class="p">,</span>
-</span><span data-line="24"><span class="p">)</span>
-</span><span data-line="25">
-</span><span data-line="26"><span class="c1"># Wait for the endpoint to be in service</span>
-</span><span data-line="27"><span class="n">session</span><span class="o">.</span><span class="n">sagemaker_client</span><span class="o">.</span><span class="n">get_waiter</span><span class="p">(</span><span class="s2">&quot;endpoint_in_service&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span>
-</span><span data-line="28">    <span class="n">EndpointName</span><span class="o">=</span><span class="n">async_endpoint</span><span class="o">.</span><span class="n">endpoint_name</span>
-</span><span data-line="29"><span class="p">)</span>
-</span><span data-line="30">
-</span><span data-line="31"><span class="c1"># Invoke the endpoint with the S3 URI of the CSV file</span>
-</span><span data-line="32"><span class="n">async_response</span> <span class="o">=</span> <span class="n">async_endpoint</span><span class="o">.</span><span class="n">invoke_async</span><span class="p">(</span>
-</span><span data-line="33">    <span class="n">input_location</span><span class="o">=</span><span class="n">data</span><span class="p">,</span>
-</span><span data-line="34">    <span class="n">content_type</span><span class="o">=</span><span class="s2">&quot;text/csv&quot;</span><span class="p">,</span>
-</span><span data-line="35">    <span class="n">accept</span><span class="o">=</span><span class="s2">&quot;text/csv&quot;</span><span class="p">,</span>
-</span><span data-line="36"><span class="p">)</span>
-</span><span data-line="37">
-</span><span data-line="38"><span class="c1"># Wait for the reconstructions, or for the error, to be written to S3</span>
-</span><span data-line="39"><span class="k">def</span><span class="w"> </span><span class="nf">s3_exists</span><span class="p">(</span><span class="n">s3_uri</span><span class="p">):</span>
-</span><span data-line="40">    <span class="n">bucket_name</span><span class="p">,</span> <span class="n">key</span> <span class="o">=</span> <span class="n">s3_uri</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">&quot;s3://&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;/&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-</span><span data-line="41">    <span class="k">return</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">session</span><span class="o">.</span><span class="n">list_s3_files</span><span class="p">(</span><span class="n">bucket</span><span class="o">=</span><span class="n">bucket_name</span><span class="p">,</span> <span class="n">key_prefix</span><span class="o">=</span><span class="n">key</span><span class="p">)</span>
-</span><span data-line="42">
-</span><span data-line="43"><span class="k">while</span> <span class="ow">not</span> <span class="n">s3_exists</span><span class="p">(</span><span class="n">async_response</span><span class="o">.</span><span class="n">output_location</span><span class="p">):</span>
-</span><span data-line="44">    <span class="k">if</span> <span class="n">s3_exists</span><span class="p">(</span><span class="n">async_response</span><span class="o">.</span><span class="n">failure_location</span><span class="p">):</span>
-</span><span data-line="45">        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Asynchronous inference failed, see </span><span class="si">{</span><span class="n">async_response</span><span class="o">.</span><span class="n">failure_location</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span data-line="46">    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
-</span><span data-line="47">
-</span><span data-line="48"><span class="c1"># Load the reconstructions from S3</span>
-</span><span data-line="49"><span class="n">async_predictions</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">read_s3_file</span><span class="p">(</span>
-</span><span data-line="50">    <span class="n">bucket</span><span class="o">=</span><span class="n">bucket</span><span class="p">,</span>
-</span><span data-line="51">    <span class="n">key_prefix</span><span class="o">=</span><span class="n">async_response</span><span class="o">.</span><span class="n">output_location</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;s3://</span><span class="si">{</span><span class="n">bucket</span><span class="si">}</span><span class="s2">/&quot;</span><span class="p">)</span>
-</span><span data-line="52"><span class="p">)</span>
-</span><span data-line="53">
-</span><span data-line="54"><span class="n">async_predictions</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
-</span><span data-line="55">    <span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">(</span><span class="n">async_predictions</span><span class="p">),</span>
-</span><span data-line="56">    <span class="n">parse_dates</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;time&quot;</span><span class="p">]</span>
-</span><span data-line="57"><span class="p">)</span>
-</span><span data-line="58">
-</span><span data-line="59"><span class="c1"># Delete the endpoint and the endpoint configuration</span>
-</span><span data-line="60"><span class="n">async_endpoint</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
-</span><span data-line="61"><span class="n">async_endpoint_config</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
-</span></pre></div>
-</div>
-</section>
 <section id="inference-outputs">
 <h3>4.7 Inference outputs<a class="headerlink" href="#inference-outputs" title="Link to this heading">¶</a></h3>
 <p>All three inference options return the input data, sorted by <code class="docutils literal notranslate"><span class="pre">id</span></code> and <code class="docutils literal notranslate"><span class="pre">time</span></code>, with an additional <code class="docutils literal notranslate"><span class="pre">reconstruction</span></code> column containing the model output. The reconstructions are the same across the three options, up to a largest absolute difference of <span class="math notranslate nohighlight">\(1.6 \times 10^{-5}\)</span>.</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">id,time,value,reconstruction
-</span><span data-line="2">A,2026-01-01 00:00:00,26,21.56
-</span><span data-line="3">A,2026-01-01 00:30:00,28,22.41
+</span><span data-line="2">A,2026-01-01 00:00:00,26.0,21.563078
+</span><span data-line="3">A,2026-01-01 00:30:00,28.0,22.405014
 </span><span data-line="4">...
-</span><span data-line="5">B,2026-01-01 00:00:00,45,40.67
-</span><span data-line="6">B,2026-01-01 00:30:00,45,41.46
+</span><span data-line="5">B,2026-01-01 00:00:00,45.0,40.672478
+</span><span data-line="6">B,2026-01-01 00:30:00,45.0,41.461456
 </span><span data-line="7">...
-</span><span data-line="8">C,2026-01-01 00:00:00,69,61.50
-</span><span data-line="9">C,2026-01-01 00:30:00,61,62.42
+</span><span data-line="8">C,2026-01-01 00:00:00,69.0,61.503246
+</span><span data-line="9">C,2026-01-01 00:30:00,61.0,62.4181
 </span><span data-line="10">...
 </span></pre></div>
 </div>
@@ -616,17 +642,9 @@ The model does not incur charges, but it can be deleted when it is no longer nee
 </span><span data-line="2"><span class="n">model</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
 </span></pre></div>
 </div>
-<p>The input data and the reconstructions remain in S3 and incur storage charges until they are deleted.
-The code below deletes the objects written in this example, and leaves the model artifacts in place.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">boto3</span>
-</span><span data-line="2">
-</span><span data-line="3"><span class="c1"># Delete the input data and the reconstructions from S3</span>
-</span><span data-line="4"><span class="n">s3_bucket</span> <span class="o">=</span> <span class="n">boto3</span><span class="o">.</span><span class="n">resource</span><span class="p">(</span><span class="s2">&quot;s3&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">Bucket</span><span class="p">(</span><span class="n">bucket</span><span class="p">)</span>
-</span><span data-line="5"><span class="k">for</span> <span class="n">prefix</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&quot;sample_data/&quot;</span><span class="p">,</span> <span class="s2">&quot;batch_predictions/&quot;</span><span class="p">,</span> <span class="s2">&quot;async_predictions/&quot;</span><span class="p">,</span> <span class="s2">&quot;async_failures/&quot;</span><span class="p">]:</span>
-</span><span data-line="6">    <span class="n">s3_bucket</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">Prefix</span><span class="o">=</span><span class="n">prefix</span><span class="p">)</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
-</span></pre></div>
-</div>
-<p>The model artifacts in S3 and the inference image in ECR can be kept to create the model again, or deleted from the S3 and ECR consoles.</p>
+<p>The input data and the reconstructions remain in S3, and the container logs remain in CloudWatch, in the <code class="docutils literal notranslate"><span class="pre">/aws/sagemaker/Endpoints</span></code> and <code class="docutils literal notranslate"><span class="pre">/aws/sagemaker/TransformJobs</span></code> log groups.
+They incur storage charges until they are deleted.
+The model artifacts in S3 and the inference image in ECR also incur storage charges, and can be kept to create the model again, or deleted when they are no longer needed.</p>
 </section>
 </section>
 <section id="conclusion">
@@ -634,7 +652,7 @@ The code below deletes the objects written in this example, and leaves the model
 <p>This post showed how to deploy the pre-trained MOMENT-1-large model on Amazon SageMaker
 and how to use it for zero-shot time series anomaly detection.
 The model weights are used as released, with no training or fine-tuning,
-and the same model serves batch transform jobs, real-time endpoints and asynchronous endpoints.
+and the same model serves batch transform jobs, asynchronous endpoints and real-time endpoints.
 As the model artifacts are stored in Amazon S3, and nothing is downloaded from the internet at runtime, the model can run with network isolation.</p>
 <p>The model returns the reconstructions and does not flag the anomalies.
 The time steps to flag are identified by comparing the reconstruction errors with an anomaly threshold,
