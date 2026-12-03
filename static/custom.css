@@ -1,3 +1,9 @@
+/* Always keep room for the vertical scrollbar, so the navbar and centered
+   content don't shift sideways between short pages and long ones */
+html {
+    scrollbar-gutter: stable;
+}
+
 :root {
     /* Muted grey for page headings and sidebar titles */
     --c-muted: var(--gray-11);
@@ -61,7 +67,7 @@ html.dark .theme-icon-sun {
 /* Logo and name linking to the home page */
 .nav-brand {
     font-size: 16px;
-    font-weight: 600;
+    font-weight: 500;
     gap: 0.5rem;
     color: inherit;
 }

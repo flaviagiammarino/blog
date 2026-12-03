@@ -49,8 +49,8 @@ sitemap_excludes = ['404.html']
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
 
 html_baseurl = 'https://flaviagiammarino.com/'
-html_title = 'FlaviaGiammarino.com | AI/ML Consultant | PhD, AWS-Certified'
-html_short_title = 'FlaviaGiammarino.com'
+html_title = 'Flavia Giammarino'
+html_short_title = 'Flavia Giammarino'
 html_favicon = 'static/favicon.png'
 html_static_path = ['static']
 html_extra_path = ['extra']
