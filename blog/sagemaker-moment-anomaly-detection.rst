@@ -6,7 +6,7 @@
     :author: Flavia
     :description: Deploy the MOMENT time series foundation model on Amazon SageMaker
     :keywords: Time Series, Anomaly Detection, Foundation Model, Amazon SageMaker
-    :image_src: https://machine-learning-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/aws-architecture.png
+    :image_src: https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/moment-aws-architecture.png
     :image_alt: Architecture diagram of a SageMaker AI model, built from a PyTorch inference image in ECR and model artifacts in S3, serving a batch transform job, an asynchronous endpoint and a real-time endpoint.
     :summary: A deployment of the pre-trained MOMENT foundation model on Amazon SageMaker for zero-shot time series anomaly detection, with batch, asynchronous and real-time inference.
 
@@ -17,7 +17,7 @@ Zero-shot time series anomaly detection with the MOMENT foundation model on Amaz
 .. raw:: html
 
     <img
-        src="https://machine-learning-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/aws-architecture.png"
+        src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/moment-aws-architecture.png"
         class="figure-image"
         alt="Architecture diagram of a SageMaker AI model, built from a PyTorch inference image in ECR and model artifacts in S3, serving a batch transform job, an asynchronous endpoint and a real-time endpoint."
     >
@@ -77,7 +77,7 @@ The forecasting and classification heads are not pre-trained.
     <div class="figure-block">
 
     <img
-        src="https://machine-learning-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/model-architecture.png"
+        src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/moment-model-architecture.png"
         class="figure-image"
         alt="Architecture diagram of the MOMENT-1-large time series foundation model for reconstruction: a window of 512 time steps is normalized, split into 64 patches of 8 time steps, embedded by a linear layer, processed by a 24-block T5 encoder, mapped back to 512 time steps by the reconstruction head, and denormalized."
     >
@@ -519,7 +519,7 @@ so the largest reconstruction error occurs at the anomaly in each time series.
     <div id="figure-2" class="figure-block">
 
     <img
-        src="https://machine-learning-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/model-outputs.png"
+        src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/moment-time-series-reconstructions.png"
         class="figure-image"
         alt="Three synthetic time series and their MOMENT reconstructions. The shaded area marks the 24 hours around the largest squared reconstruction error of each time series."
     >
@@ -545,8 +545,7 @@ The model does not incur charges, but it can be deleted when it is no longer nee
     # Delete the model
     model.delete()
 
-The input data and the reconstructions remain in S3, and the container logs remain in CloudWatch, in the ``/aws/sagemaker/Endpoints`` and ``/aws/sagemaker/TransformJobs`` log groups.
-They incur storage charges until they are deleted.
+The input data and the model outputs in S3, as well as the container logs in CloudWatch, incur storage charges until they are deleted.
 The model artifacts in S3 and the inference image in ECR also incur storage charges, and can be kept to create the model again, or deleted when they are no longer needed.
 
 5. Conclusion

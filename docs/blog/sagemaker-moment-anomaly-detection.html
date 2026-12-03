@@ -18,15 +18,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <meta name="title" content="Zero-shot time series anomaly detection with the MOMENT foundation model on Amazon SageMaker">
     <meta name="description" content="Deploy the MOMENT time series foundation model on Amazon SageMaker">
-    <meta name="thumbnail" content="https://machine-learning-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/aws-architecture.png">
+    <meta name="thumbnail" content="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/moment-aws-architecture.png">
     <meta property="og:description" content="Deploy the MOMENT time series foundation model on Amazon SageMaker">
-    <meta property="og:image" content="https://machine-learning-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/aws-architecture.png">
+    <meta property="og:image" content="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/moment-aws-architecture.png">
     <script type="application/ld+json">
         {
       "@context": "https://schema.org",
       "@type": "BlogPosting",
       "headline": "Zero-shot time series anomaly detection with the MOMENT foundation model on Amazon SageMaker",
-      "image": "https://machine-learning-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/aws-architecture.png",
+      "image": "https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/moment-aws-architecture.png",
       "datePublished": "2026-11-24 00:00:00T00:00:00Z",
       "dateModified": "T00:00:00Z",
       "author": {
@@ -175,7 +175,7 @@ data-aria-dark="Switch to auto color mode">
           <section id="zero-shot-time-series-anomaly-detection-with-the-moment-foundation-model-on-amazon-sagemaker">
 <h1>Zero-shot time series anomaly detection with the MOMENT foundation model on Amazon SageMaker<a class="headerlink" href="#zero-shot-time-series-anomaly-detection-with-the-moment-foundation-model-on-amazon-sagemaker" title="Link to this heading">¶</a></h1>
 <img
-    src="https://machine-learning-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/aws-architecture.png"
+    src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/moment-aws-architecture.png"
     class="figure-image"
     alt="Architecture diagram of a SageMaker AI model, built from a PyTorch inference image in ECR and model artifacts in S3, serving a batch transform job, an asynchronous endpoint and a real-time endpoint."
 ><section id="overview">
@@ -222,7 +222,7 @@ The forecasting and classification heads are not pre-trained.</p>
 <div class="figure-block">
 
 <img
-    src="https://machine-learning-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/model-architecture.png"
+    src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/moment-model-architecture.png"
     class="figure-image"
     alt="Architecture diagram of the MOMENT-1-large time series foundation model for reconstruction: a window of 512 time steps is normalized, split into 64 patches of 8 time steps, embedded by a linear layer, processed by a 24-block T5 encoder, mapped back to 512 time steps by the reconstruction head, and denormalized."
 >
@@ -621,7 +621,7 @@ The reconstruction follows the daily cycle, while the observed values fluctuate 
 <div id="figure-2" class="figure-block">
 
 <img
-    src="https://machine-learning-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/model-outputs.png"
+    src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/moment-time-series-reconstructions.png"
     class="figure-image"
     alt="Three synthetic time series and their MOMENT reconstructions. The shaded area marks the 24 hours around the largest squared reconstruction error of each time series."
 >
@@ -642,8 +642,7 @@ The model does not incur charges, but it can be deleted when it is no longer nee
 </span><span data-line="2"><span class="n">model</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
 </span></pre></div>
 </div>
-<p>The input data and the reconstructions remain in S3, and the container logs remain in CloudWatch, in the <code class="docutils literal notranslate"><span class="pre">/aws/sagemaker/Endpoints</span></code> and <code class="docutils literal notranslate"><span class="pre">/aws/sagemaker/TransformJobs</span></code> log groups.
-They incur storage charges until they are deleted.
+<p>The input data and the model outputs in S3, as well as the container logs in CloudWatch, incur storage charges until they are deleted.
 The model artifacts in S3 and the inference image in ECR also incur storage charges, and can be kept to create the model again, or deleted when they are no longer needed.</p>
 </section>
 </section>
