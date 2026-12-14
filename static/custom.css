@@ -358,8 +358,93 @@ body:has(.about-main) > .sy-page {
     width: 100%;
 }
 
+/* Figure shown narrower than the text column */
+.figure-image.narrow {
+    width: 65%;
+}
+
 .figure-label {
     font-weight: 600;
+}
+
+/* Agent decision boxes under figures: the decision line, then the agent's
+   reason. The second class is the decision and sets the color, which follows
+   the light or dark theme. */
+.agent-decision {
+    margin: 0 0 2em 0;
+    padding: 0.8em 1em;
+    border-left: 4px solid var(--gray-8);
+    border-radius: 4px;
+    background: var(--gray-3);
+}
+
+.agent-decision p {
+    margin: 0;
+}
+
+.agent-decision p:first-child {
+    margin-bottom: 0.5em;
+}
+
+.agent-decision.unexplained {
+    border-left-color: var(--red-8);
+    background: var(--red-3);
+}
+
+.agent-decision.explained {
+    border-left-color: var(--green-8);
+    background: var(--green-3);
+}
+
+.agent-decision.known {
+    border-left-color: var(--amber-8);
+    background: var(--amber-3);
+}
+
+/* Notification sent by the agent, shown as an email under the decision box:
+   a header with the sender, the recipients and the subject, then the body */
+.agent-email {
+    margin: 0 0 2em 0;
+    border: 1px solid var(--sy-c-border);
+    border-radius: 6px;
+    overflow: hidden;
+    font-family: var(--sy-f-sys);
+}
+
+.agent-email p {
+    margin: 0;
+}
+
+.agent-email-header {
+    padding: 0.8em 1em;
+    border-bottom: 1px solid var(--sy-c-border);
+    background: var(--gray-3);
+    font-size: 0.9em;
+}
+
+.agent-email-header p + p {
+    margin-top: 0.3em;
+}
+
+.agent-email-field {
+    display: inline-block;
+    min-width: 4.5em;
+    color: var(--c-muted);
+}
+
+.agent-email-body {
+    padding: 1em;
+}
+
+.agent-email-body p + p {
+    margin-top: 0.8em;
+}
+
+/* Tables with ":class: first-column-nowrap": keep the first column's values
+   on one line (dates and times, for example) in wide tables where the column
+   would otherwise be squeezed */
+table.first-column-nowrap td:first-child {
+    white-space: nowrap;
 }
 
 /* Sidebar titles and links */

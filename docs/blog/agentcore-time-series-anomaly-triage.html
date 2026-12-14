@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="violet" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Triaging time series anomalies with an agent on Amazon Bedrock AgentCore - Flavia Giammarino</title><link rel="shortcut icon" href="../_static/favicon.png"/><link rel="author" title="About these documents" href="../about.html" /><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" />
+      <link rel="canonical" href="https://flaviagiammarino.com/blog/agentcore-time-series-anomaly-triage.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/graphviz.css?v=4ae1632d" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=5fa9a5fa" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <meta name="title" content="Triaging time series anomalies with an agent on Amazon Bedrock AgentCore">
+    <meta name="description" content="Build an agent that triages time series anomalies with Amazon Bedrock AgentCore">
+    <meta name="thumbnail" content="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/agentcore-time-series-anomaly-triage-architecture.png">
+    <meta property="og:description" content="Build an agent that triages time series anomalies with Amazon Bedrock AgentCore">
+    <meta property="og:image" content="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/agentcore-time-series-anomaly-triage-architecture.png">
+    <script type="application/ld+json">
+        {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "headline": "Triaging time series anomalies with an agent on Amazon Bedrock AgentCore",
+      "image": "https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/agentcore-time-series-anomaly-triage-architecture.png",
+      "datePublished": "2026-12-12 00:00:00T00:00:00Z",
+      "dateModified": "T00:00:00Z",
+      "author": {
+        "@type": "Person",
+        "name": "Flavia Giammarino",
+        "url": "https://flaviagiammarino.com",
+        "sameAs": [
+            "https://github.com/flaviagiammarino",
+            "https://huggingface.co/flaviagiammarino",
+            "https://scholar.google.com/citations?user=fGy6rYEAAAAJ",
+            "https://loop.frontiersin.org/people/3212763",
+            "https://www.linkedin.com/in/flaviagiammarino",
+            "https://builder.aws.com/community/@flaviagiammarino"
+        ]
+      },
+      "description": "Build an agent that triages time series anomalies with Amazon Bedrock AgentCore",
+      "keywords": "Time Series, Anomaly Detection, Amazon Bedrock AgentCore, Amazon Timestream, Amazon SageMaker",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": ""
+      }
+    }
+    </script>
+  <!-- Privacy-friendly analytics by Plausible -->
+<script async src="https://plausible.io/js/pa-WdiD6Hmq4r_JzL5dmdLwa.js"></script>
+<script>
+  window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+  plausible.init()
+</script></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+
+    <div class="nav-links-group">
+      <a href="../index.html" class="nav-link nav-brand">
+        <img src="../_static/logo.svg" alt="" width="24" height="24" class="nav-logo">
+        <span class="nav-name">Flavia Giammarino</span>
+      </a>
+      <a href="../blog.html" class="nav-link">Blog</a>
+      <a href="../about.html" class="nav-link">About</a>
+<!--      <a href="https://calendly.com/flaviagiammarino/consultation" target="_blank" class="nav-link">-->
+<!--        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>-->
+<!--        Book a consultation-->
+<!--      </a>-->
+    </div>
+
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+  <svg id="sun-icon" class="theme-icon-sun" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+  <svg id="moon-icon" class="theme-icon-moon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+</button></div>
+
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+    <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+        <button class="rside-close js-menu xl:hidden" aria-label="Close left sidebar" type="button" aria-controls="lside" aria-expanded="false">
+            <i class="i-lucide close"></i>
+        </button>
+        <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4">
+<div class="ablog-sidebar-item ablog__categories">
+  <h3>
+    Categories
+  </h3>
+  <ul>
+     
+    <li>
+      <a href="category/agentic-ai.html">Agentic AI (1)</a>
+    </li>
+      
+    <li>
+      <a href="category/foundation-models.html">Foundation Models (1)</a>
+    </li>
+     
+  </ul>
+</div>
+
+<div class="ablog-sidebar-item ablog__tagcloud">
+  <h3>
+    Tags
+  </h3>
+  <ul class="ablog-cloud">
+     
+    <li class="ablog-cloud ablog-cloud-3">
+      <a href="tag/amazon-bedrock-agentcore.html">Amazon Bedrock AgentCore</a>
+    </li>
+      
+    <li class="ablog-cloud ablog-cloud-3">
+      <a href="tag/amazon-sagemaker.html">Amazon SageMaker</a>
+    </li>
+     
+  </ul>
+</div>
+
+<div class="ablog-sidebar-item ablog__archives">
+  <h3>
+    Archives
+  </h3>
+  <ul>
+     
+    <li>
+      <a href="2026.html">2026 (2)</a>
+    </li>
+     
+  </ul>
+</div>
+</div>
+    </aside>
+
+    <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close right sidebar" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc post-toc">
+            <h3>
+                On this page
+            </h3>
+            <ul>
+<li><a class="reference internal" href="#overview">1. Overview</a></li>
+<li><a class="reference internal" href="#solution">2. Solution</a><ul>
+<li><a class="reference internal" href="#anomaly-detection-job">2.1 Anomaly detection job</a></li>
+<li><a class="reference internal" href="#anomaly-triage-agent">2.2 Anomaly triage agent</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#code">3. Code</a><ul>
+<li><a class="reference internal" href="#tools">3.1 Tools</a></li>
+<li><a class="reference internal" href="#system-prompt">3.2 System prompt</a></li>
+<li><a class="reference internal" href="#structured-output">3.3 Structured output</a></li>
+<li><a class="reference internal" href="#entrypoint">3.4 Entrypoint</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#demonstration">4. Demonstration</a><ul>
+<li><a class="reference internal" href="#data">4.1 Data</a></li>
+<li><a class="reference internal" href="#agent-decisions">4.2 Agent decisions</a></li>
+<li><a class="reference internal" href="#agent-traces">4.3 Agent traces</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#conclusion">5. Conclusion</a></li>
+</ul>
+
+        </div></div>
+  </aside>
+
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+    <div class="flex flex-col break-words justify-between">
+      <div class="min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+        <article class="yue" role="main">
+          <section id="triaging-time-series-anomalies-with-an-agent-on-amazon-bedrock-agentcore">
+<h1>Triaging time series anomalies with an agent on Amazon Bedrock AgentCore<a class="headerlink" href="#triaging-time-series-anomalies-with-an-agent-on-amazon-bedrock-agentcore" title="Link to this heading">¶</a></h1>
+<img
+    src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/agentcore-time-series-anomaly-triage-architecture.png"
+    class="figure-image"
+    alt="Architecture diagram of a scheduled anomaly detection job that stores readings in Amazon Timestream for InfluxDB, reconstructs them with a real-time model endpoint on Amazon SageMaker and reads anomaly thresholds from Amazon DynamoDB, and of a Strands agent on Amazon Bedrock AgentCore Runtime that queries the readings, retrieves reports from an Amazon Bedrock knowledge base backed by Amazon S3 and S3 Vectors, reads and saves its decisions in Amazon DynamoDB, and notifies the engineers through Amazon SNS."
+><section id="overview">
+<h2>1. Overview<a class="headerlink" href="#overview" title="Link to this heading">¶</a></h2>
+<p>Time series anomaly detection models identify the observations that do not follow the normal pattern of the data,
+but they do not explain what caused them.
+In large-scale deployments, the number of alerts can exceed what the engineers can realistically review.
+Some of these alerts are unnecessary, as the engineers already know about the anomaly,
+for instance because it was caused by planned maintenance on a device, or by a fault for which an incident has already been opened.
+An agent can review the anomalies before the engineers are alerted, and notify them only about the anomalies that need to be investigated.</p>
+<p>This post shows how to build an agent on Amazon Bedrock AgentCore for triaging the anomalies flagged by a time series anomaly detection model.
+The anomalies are detected by the MOMENT time series foundation model,
+which is deployed on Amazon SageMaker as outlined in <a class="reference external" href="https://flaviagiammarino.com/blog/sagemaker-moment-anomaly-detection.html">this post</a>.
+The agent uses Amazon Ergo as its language model, and is given tools for querying the readings of the devices in Amazon Timestream for InfluxDB,
+for searching the reports filed by the engineers in an Amazon Bedrock knowledge base, and for notifying the engineers through Amazon SNS about the anomalies that require their attention.</p>
+<p>The rest of this post is organized as follows.
+<a class="reference external" href="#solution">Section 2</a> describes the solution, which consists of the anomaly detection job and the anomaly triage agent.
+<a class="reference external" href="#code">Section 3</a> walks through the code of the agent, including its tools, system prompt, structured output and entrypoint.
+<a class="reference external" href="#demonstration">Section 4</a> replays the solution on synthetic time series and engineer reports, and presents the decisions and the traces of the agent.
+<a class="reference external" href="#conclusion">Section 5</a> summarizes the approach and discusses its practical limitations.</p>
+</section>
+<section id="solution">
+<h2>2. Solution<a class="headerlink" href="#solution" title="Link to this heading">¶</a></h2>
+<p>The solution has two parts: an anomaly detection job and an agent.
+The anomaly detection job runs on a schedule, detects the anomalies and, if there are any, invokes the agent to review them.</p>
+<section id="anomaly-detection-job">
+<h3>2.1 Anomaly detection job<a class="headerlink" href="#anomaly-detection-job" title="Link to this heading">¶</a></h3>
+<p>The anomaly detection job reads the most recent readings of each device from Amazon Timestream for InfluxDB and reconstructs them with the MOMENT model,
+which is deployed on an Amazon SageMaker real-time endpoint as described in <a class="reference external" href="https://flaviagiammarino.com/blog/sagemaker-moment-anomaly-detection.html">this post</a>.
+The model takes the readings as input and returns their reconstructions, which represent their expected normal values.
+The model is pre-trained on a large collection of time series datasets and can be used zero-shot, that is, without fine-tuning it on the readings of the devices.</p>
+<p>A reading is flagged when its absolute reconstruction error exceeds a threshold.
+The reconstruction error is the difference between the reading and its reconstruction.
+It is small for a normal reading, but it is never exactly zero, as the model does not reproduce the noise in the data.
+Each device has its own threshold, which is calibrated in advance as a multiple of the median absolute deviation of the reconstruction errors on a period without anomalies, and is stored in Amazon DynamoDB.</p>
+<p>As an anomalous event can affect several consecutive readings, the anomaly detection job merges the consecutive flagged readings of each device into segments, each of which is one anomaly, so that the agent triages the event once, and not once for each reading.
+The job then invokes the agent once for each new anomaly, and once for each previously identified anomaly that is still ongoing,
+meaning that at least one more of its readings has been flagged since the previous run.</p>
+<p>The workflow of the anomaly detection job is shown in <a class="reference external" href="#figure-1">Figure 1</a>.</p>
+<div id="figure-1" class="figure-block">
+
+<img
+    src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-detection-job.png"
+    class="figure-image narrow"
+    alt="Workflow diagram of the anomaly detection job: the most recent readings of each device are read from the database and reconstructed with the model, the readings with an error above the threshold are flagged, consecutive flagged readings are merged into anomalies, and the agent is invoked on each new or ongoing anomaly."
+>
+
+<p>
+<span class="figure-label">Figure 1:</span>
+<span>Workflow of the anomaly detection job.</span>
+</p>
+
+</div></section>
+<section id="anomaly-triage-agent">
+<h3>2.2 Anomaly triage agent<a class="headerlink" href="#anomaly-triage-agent" title="Link to this heading">¶</a></h3>
+<p>The agent receives each anomaly from the anomaly detection job and decides whether the engineers should be notified about it.
+The agent does not perform root cause analysis, as it does not try to establish the cause of an anomaly.</p>
+<p>The agent classifies the anomaly as explained, if a report describes work or an event that accounts for the anomaly,
+as known, if the anomaly is a recurrence of a problem for which an incident is still open, and as unexplained in all other cases.
+It notifies the engineers only if the anomaly is unexplained, and only once for each anomaly.</p>
+<p>At the end of each invocation, the decision is saved to a DynamoDB table, together with the reason given by the agent, the reports that account for the anomaly,
+and whether the engineers were notified.
+The decisions are saved to a table, and not to AgentCore Memory, as they are records that the agent needs to retrieve exactly,
+by device and by time, and that the engineers should be able to inspect.</p>
+<p>The agent is built with Strands Agents and runs on AgentCore Runtime, with Amazon Ergo on Amazon Bedrock as the language model.
+The language model is not given a fixed procedure to follow.
+It is given four tools, and it decides which tools to call, with which inputs and in which order, until it has enough information to take a decision.</p>
+<ol class="arabic simple">
+<li><p><strong>Database query tool.</strong> This tool returns the readings of a device over a specified time window,
+together with their reconstructions and anomaly flags, all of which are retrieved from the InfluxDB database.
+With this tool, the agent can inspect the readings before and after an anomaly, and compare a new anomaly with previous ones,
+for instance to determine whether it is a recurrence of a known issue.</p></li>
+<li><p><strong>Knowledge base search tool.</strong> This tool searches the reports filed by the engineers, to find out whether an anomaly is already accounted for,
+for instance by planned maintenance or by an open incident.
+This post assumes that the reports are short notes written by the engineers.
+Each report is therefore ingested into the knowledge base as a whole, without being split into chunks, and the tool returns the full text of the reports that it finds.
+The reports are stored in Amazon S3 together with their metadata, and are ingested into an Amazon Bedrock knowledge base backed by Amazon S3 Vectors,
+with the embeddings generated by Amazon Titan Text Embeddings V2.
+The search query is written by the language model, which can also filter the results by the metadata of the reports,
+such as the device that a report refers to, its type, its status and the time at which it was filed.</p></li>
+<li><p><strong>Decision lookup tool.</strong> This tool returns the previous decisions of the agent, which are read from the DynamoDB table.
+As an ongoing anomaly is sent to the agent multiple times, the agent needs to verify whether an anomaly was already triaged,
+and whether the engineers were notified about it.</p></li>
+<li><p><strong>Notification tool.</strong> This tool sends a message written by the language model to the engineers, through Amazon SNS.
+The tool keeps a record of the messages that it sends, so that whether the engineers were notified is saved with the decision
+without relying on the language model to report it.</p></li>
+</ol>
+<p>The workflow of the agent is shown in <a class="reference external" href="#figure-2">Figure 2</a>.</p>
+<div id="figure-2" class="figure-block">
+
+<img
+    src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-triage-agent.png"
+    class="figure-image"
+    alt="Workflow diagram of the anomaly triage agent: the agent investigates a new or ongoing anomaly using three tools, which query the readings in the database, search the reports in the knowledge base and read the previous decisions in the table; it classifies the anomaly as explained, known or unexplained, notifies the engineers if the anomaly is unexplained and they have not yet been notified, and saves the decision in the table."
+>
+
+<p>
+<span class="figure-label">Figure 2:</span>
+<span>Workflow of the anomaly triage agent.</span>
+</p>
+
+</div></section>
+</section>
+<section id="code">
+<h2>3. Code<a class="headerlink" href="#code" title="Link to this heading">¶</a></h2>
+<p>The full code is provided in this post’s <a class="reference external" href="https://github.com/flaviagiammarino/agentcore-time-series-anomaly-triage">GitHub repository</a>,
+which contains the Python code of the agent, with its <code class="docutils literal notranslate"><span class="pre">Dockerfile</span></code> and the script that builds its container image,
+the AWS CloudFormation template of the supporting infrastructure,
+and a notebook with the code that calibrates the anomaly thresholds, deploys the agent, runs the anomaly detection job and the agent
+on a synthetic dataset of readings and reports, and cleans up all the resources after completion.
+This section only walks through the code of the agent (<code class="docutils literal notranslate"><span class="pre">agent/agent.py</span></code>).</p>
+<p>The agent starts by reading its configuration from the environment variables and by creating the clients.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+</span><span data-line="2"><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+</span><span data-line="3"><span class="kn">import</span><span class="w"> </span><span class="nn">boto3</span>
+</span><span data-line="4"><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+</span><span data-line="5"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
+</span><span data-line="6"><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">Field</span>
+</span><span data-line="7"><span class="kn">from</span><span class="w"> </span><span class="nn">influxdb_client_3</span><span class="w"> </span><span class="kn">import</span> <span class="n">InfluxDBClient3</span>
+</span><span data-line="8"><span class="kn">from</span><span class="w"> </span><span class="nn">boto3.dynamodb.conditions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Attr</span><span class="p">,</span> <span class="n">Key</span>
+</span><span data-line="9"><span class="kn">from</span><span class="w"> </span><span class="nn">bedrock_agentcore.runtime</span><span class="w"> </span><span class="kn">import</span> <span class="n">BedrockAgentCoreApp</span><span class="p">,</span> <span class="n">RequestContext</span>
+</span><span data-line="10"><span class="kn">from</span><span class="w"> </span><span class="nn">strands</span><span class="w"> </span><span class="kn">import</span> <span class="n">Agent</span><span class="p">,</span> <span class="n">tool</span>
+</span><span data-line="11">
+</span><span data-line="12"><span class="c1"># Bedrock model ID</span>
+</span><span data-line="13"><span class="n">MODEL_ID</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;MODEL_ID&quot;</span><span class="p">]</span>
+</span><span data-line="14">
+</span><span data-line="15"><span class="c1"># Bedrock knowledge base ID</span>
+</span><span data-line="16"><span class="n">KNOWLEDGE_BASE_ID</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;KNOWLEDGE_BASE_ID&quot;</span><span class="p">]</span>
+</span><span data-line="17">
+</span><span data-line="18"><span class="c1"># SNS topic ARN</span>
+</span><span data-line="19"><span class="n">SNS_TOPIC_ARN</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;SNS_TOPIC_ARN&quot;</span><span class="p">]</span>
+</span><span data-line="20">
+</span><span data-line="21"><span class="c1"># DynamoDB table with the decisions of the agent</span>
+</span><span data-line="22"><span class="n">DYNAMODB_TABLE</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;DYNAMODB_TABLE&quot;</span><span class="p">]</span>
+</span><span data-line="23">
+</span><span data-line="24"><span class="c1"># InfluxDB endpoint, port and database</span>
+</span><span data-line="25"><span class="n">INFLUXDB_ENDPOINT</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;INFLUXDB_ENDPOINT&quot;</span><span class="p">]</span>
+</span><span data-line="26"><span class="n">INFLUXDB_PORT</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;INFLUXDB_PORT&quot;</span><span class="p">]</span>
+</span><span data-line="27"><span class="n">INFLUXDB_DATABASE</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;INFLUXDB_DATABASE&quot;</span><span class="p">]</span>
+</span><span data-line="28">
+</span><span data-line="29"><span class="c1"># InfluxDB table with the readings, the reconstructions and the anomaly flags</span>
+</span><span data-line="30"><span class="n">INFLUXDB_TABLE</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;INFLUXDB_TABLE&quot;</span><span class="p">]</span>
+</span><span data-line="31">
+</span><span data-line="32"><span class="c1"># ARN of the Secrets Manager secret with the InfluxDB token</span>
+</span><span data-line="33"><span class="n">INFLUXDB_SECRET_ARN</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;INFLUXDB_SECRET_ARN&quot;</span><span class="p">]</span>
+</span><span data-line="34">
+</span><span data-line="35"><span class="c1"># Bedrock knowledge base runtime client</span>
+</span><span data-line="36"><span class="n">bedrock_agent_runtime</span> <span class="o">=</span> <span class="n">boto3</span><span class="o">.</span><span class="n">client</span><span class="p">(</span><span class="s2">&quot;bedrock-agent-runtime&quot;</span><span class="p">)</span>
+</span><span data-line="37">
+</span><span data-line="38"><span class="c1"># SNS client</span>
+</span><span data-line="39"><span class="n">sns</span> <span class="o">=</span> <span class="n">boto3</span><span class="o">.</span><span class="n">client</span><span class="p">(</span><span class="s2">&quot;sns&quot;</span><span class="p">)</span>
+</span><span data-line="40">
+</span><span data-line="41"><span class="c1"># DynamoDB table with the decisions of the agent</span>
+</span><span data-line="42"><span class="n">decisions_table</span> <span class="o">=</span> <span class="n">boto3</span><span class="o">.</span><span class="n">resource</span><span class="p">(</span><span class="s2">&quot;dynamodb&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">Table</span><span class="p">(</span><span class="n">DYNAMODB_TABLE</span><span class="p">)</span>
+</span><span data-line="43">
+</span><span data-line="44"><span class="c1"># InfluxDB client, using the token stored in Secrets Manager. The token is read once, when the agent</span>
+</span><span data-line="45"><span class="c1"># starts, so if the token is rotated a running session keeps using the old one until it ends. In</span>
+</span><span data-line="46"><span class="c1"># production, the client would be created again when the database rejects the token, and the old</span>
+</span><span data-line="47"><span class="c1"># token would be kept valid for a grace period after the rotation.</span>
+</span><span data-line="48"><span class="n">influxdb</span> <span class="o">=</span> <span class="n">InfluxDBClient3</span><span class="p">(</span>
+</span><span data-line="49">    <span class="n">host</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;https://</span><span class="si">{</span><span class="n">INFLUXDB_ENDPOINT</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">INFLUXDB_PORT</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+</span><span data-line="50">    <span class="n">token</span><span class="o">=</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span>
+</span><span data-line="51">        <span class="n">boto3</span><span class="o">.</span><span class="n">client</span><span class="p">(</span><span class="s2">&quot;secretsmanager&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">(</span><span class="n">SecretId</span><span class="o">=</span><span class="n">INFLUXDB_SECRET_ARN</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;SecretString&quot;</span><span class="p">)</span>
+</span><span data-line="52">    <span class="p">)[</span><span class="s2">&quot;token&quot;</span><span class="p">],</span>
+</span><span data-line="53">    <span class="n">database</span><span class="o">=</span><span class="n">INFLUXDB_DATABASE</span><span class="p">,</span>
+</span><span data-line="54"><span class="p">)</span>
+</span></pre></div>
+</div>
+<section id="tools">
+<h3>3.1 Tools<a class="headerlink" href="#tools" title="Link to this heading">¶</a></h3>
+<p>The agent is given four tools. The first tool, <code class="docutils literal notranslate"><span class="pre">get_device_readings</span></code>, is the tool with which the agent inspects the readings around an anomaly.
+The language model provides the device, the start and the end of the time window, and the length of the intervals over which the readings are aggregated.
+For each interval, the tool returns the minimum, the mean and the maximum of the readings, the mean of their reconstructions and the number of flagged readings.
+With an interval of one minute, it returns the individual readings.
+The aggregation is done by InfluxDB, and at most 200 intervals are returned, so that a long time window does not fill the context of the language model.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nd">@tool</span>
+</span><span data-line="2"><span class="k">def</span><span class="w"> </span><span class="nf">get_device_readings</span><span class="p">(</span><span class="n">device_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">start_time</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">end_time</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">interval_minutes</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+</span><span data-line="3"><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span data-line="4"><span class="sd">    Get the readings of a device over a period of time, aggregated over intervals of a given length.</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="sd">    The readings of the device between `start_time` and `end_time` are read from the time series</span>
+</span><span data-line="7"><span class="sd">    database, together with the expected readings reconstructed by the anomaly detection model</span>
+</span><span data-line="8"><span class="sd">    and the flags indicating when the absolute difference between the two is above the calibrated</span>
+</span><span data-line="9"><span class="sd">    threshold of the device.</span>
+</span><span data-line="10">
+</span><span data-line="11"><span class="sd">    The readings are grouped into consecutive intervals of `interval_minutes` minutes, starting</span>
+</span><span data-line="12"><span class="sd">    from `start_time`. There is one reading per minute, so an interval of one minute returns the</span>
+</span><span data-line="13"><span class="sd">    individual readings.</span>
+</span><span data-line="14">
+</span><span data-line="15"><span class="sd">    Returns the intervals in chronological order, each with its start time (UTC), the number of</span>
+</span><span data-line="16"><span class="sd">    readings, the minimum, mean and maximum of the observed readings, the mean of the expected</span>
+</span><span data-line="17"><span class="sd">    readings and the number of flagged readings. The intervals with no readings are left out.</span>
+</span><span data-line="18"><span class="sd">    At most 200 intervals are returned, starting from `start_time`.</span>
+</span><span data-line="19">
+</span><span data-line="20"><span class="sd">    Args:</span>
+</span><span data-line="21"><span class="sd">        device_id: ID of the device, for instance &quot;A&quot;.</span>
+</span><span data-line="22"><span class="sd">        start_time: Start of the period, in UTC, formatted as &quot;YYYY-MM-DD HH:MM:SS&quot;.</span>
+</span><span data-line="23"><span class="sd">        end_time: End of the period, in UTC, formatted as &quot;YYYY-MM-DD HH:MM:SS&quot;.</span>
+</span><span data-line="24"><span class="sd">        interval_minutes: Length of the intervals, in minutes.</span>
+</span><span data-line="25"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="26">    <span class="c1"># Get the start and the end of the period</span>
+</span><span data-line="27">    <span class="n">start</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">start_time</span><span class="p">)</span><span class="o">.</span><span class="n">tz_localize</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+</span><span data-line="28">    <span class="n">end</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">end_time</span><span class="p">)</span><span class="o">.</span><span class="n">tz_localize</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+</span><span data-line="29">
+</span><span data-line="30">    <span class="c1"># Check that the period is not empty</span>
+</span><span data-line="31">    <span class="k">if</span> <span class="n">end</span> <span class="o">&lt;</span> <span class="n">start</span><span class="p">:</span>
+</span><span data-line="32">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;The end time cannot be before the start time.&quot;</span><span class="p">)</span>
+</span><span data-line="33">
+</span><span data-line="34">    <span class="c1"># Check that the intervals are not shorter than the time between two readings</span>
+</span><span data-line="35">    <span class="k">if</span> <span class="n">interval_minutes</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+</span><span data-line="36">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;The interval must be of at least one minute.&quot;</span><span class="p">)</span>
+</span><span data-line="37">
+</span><span data-line="38">    <span class="c1"># Aggregate the readings of the device over the intervals. The values provided by the model</span>
+</span><span data-line="39">    <span class="c1"># are passed as query parameters, such that they cannot change the query.</span>
+</span><span data-line="40">    <span class="n">intervals</span> <span class="o">=</span> <span class="n">influxdb</span><span class="o">.</span><span class="n">query_dataframe</span><span class="p">(</span>
+</span><span data-line="41">        <span class="c1"># Start of the interval that each reading falls into, counted from the start of the period</span>
+</span><span data-line="42">        <span class="sa">f</span><span class="s2">&quot;SELECT DATE_BIN(CAST($interval AS INTERVAL), time, CAST($start_time AS TIMESTAMP)) AS start_time, &quot;</span>
+</span><span data-line="43">        <span class="c1"># Number of readings in the interval</span>
+</span><span data-line="44">        <span class="sa">f</span><span class="s2">&quot;COUNT(value) AS num_readings, &quot;</span>
+</span><span data-line="45">        <span class="c1"># Minimum, mean and maximum of the observed readings</span>
+</span><span data-line="46">        <span class="sa">f</span><span class="s2">&quot;MIN(value) AS observed_min, &quot;</span>
+</span><span data-line="47">        <span class="sa">f</span><span class="s2">&quot;AVG(value) AS observed_mean, &quot;</span>
+</span><span data-line="48">        <span class="sa">f</span><span class="s2">&quot;MAX(value) AS observed_max, &quot;</span>
+</span><span data-line="49">        <span class="c1"># Mean of the readings expected by the anomaly detection model</span>
+</span><span data-line="50">        <span class="sa">f</span><span class="s2">&quot;AVG(reconstruction) AS expected_mean, &quot;</span>
+</span><span data-line="51">        <span class="c1"># Number of readings flagged as anomalous</span>
+</span><span data-line="52">        <span class="sa">f</span><span class="s2">&quot;SUM(CASE WHEN flag THEN 1 ELSE 0 END) AS num_flagged &quot;</span>
+</span><span data-line="53">        <span class="c1"># Table with the readings, the reconstructions and the flags</span>
+</span><span data-line="54">        <span class="sa">f</span><span class="s2">&quot;FROM </span><span class="si">{</span><span class="n">INFLUXDB_TABLE</span><span class="si">}</span><span class="s2"> &quot;</span>
+</span><span data-line="55">        <span class="c1"># Keep the readings of the device over the period, where the end is included</span>
+</span><span data-line="56">        <span class="sa">f</span><span class="s2">&quot;WHERE id = $device_id &quot;</span>
+</span><span data-line="57">        <span class="sa">f</span><span class="s2">&quot;AND time &gt;= $start_time &quot;</span>
+</span><span data-line="58">        <span class="sa">f</span><span class="s2">&quot;AND time &lt;= $end_time &quot;</span>
+</span><span data-line="59">        <span class="c1"># Return one row per interval, in chronological order</span>
+</span><span data-line="60">        <span class="sa">f</span><span class="s2">&quot;GROUP BY start_time &quot;</span>
+</span><span data-line="61">        <span class="sa">f</span><span class="s2">&quot;ORDER BY start_time &quot;</span>
+</span><span data-line="62">        <span class="c1"># Cap the number of intervals, such that the output of the tool does not fill the context</span>
+</span><span data-line="63">        <span class="c1"># window of the model with too many readings</span>
+</span><span data-line="64">        <span class="sa">f</span><span class="s2">&quot;LIMIT 200&quot;</span><span class="p">,</span>
+</span><span data-line="65">        <span class="n">query_parameters</span><span class="o">=</span><span class="p">{</span>
+</span><span data-line="66">            <span class="s2">&quot;device_id&quot;</span><span class="p">:</span> <span class="n">device_id</span><span class="p">,</span>
+</span><span data-line="67">            <span class="s2">&quot;start_time&quot;</span><span class="p">:</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">start</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span><span class="si">}</span><span class="s2">Z&quot;</span><span class="p">,</span>
+</span><span data-line="68">            <span class="s2">&quot;end_time&quot;</span><span class="p">:</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">end</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span><span class="si">}</span><span class="s2">Z&quot;</span><span class="p">,</span>
+</span><span data-line="69">            <span class="s2">&quot;interval&quot;</span><span class="p">:</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">interval_minutes</span><span class="si">}</span><span class="s2"> minutes&quot;</span><span class="p">,</span>
+</span><span data-line="70">        <span class="p">},</span>
+</span><span data-line="71">    <span class="p">)</span>
+</span><span data-line="72">
+</span><span data-line="73">    <span class="c1"># Return the intervals, with the times as strings and the values rounded to two decimals</span>
+</span><span data-line="74">    <span class="k">return</span> <span class="p">[</span>
+</span><span data-line="75">        <span class="p">{</span>
+</span><span data-line="76">            <span class="s2">&quot;start_time&quot;</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;start_time&quot;</span><span class="p">])</span><span class="o">.</span><span class="n">tz_localize</span><span class="p">(</span><span class="kc">None</span><span class="p">)),</span>
+</span><span data-line="77">            <span class="s2">&quot;num_readings&quot;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;num_readings&quot;</span><span class="p">]),</span>
+</span><span data-line="78">            <span class="s2">&quot;observed_min&quot;</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;observed_min&quot;</span><span class="p">]),</span> <span class="mi">2</span><span class="p">),</span>
+</span><span data-line="79">            <span class="s2">&quot;observed_mean&quot;</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;observed_mean&quot;</span><span class="p">]),</span> <span class="mi">2</span><span class="p">),</span>
+</span><span data-line="80">            <span class="s2">&quot;observed_max&quot;</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;observed_max&quot;</span><span class="p">]),</span> <span class="mi">2</span><span class="p">),</span>
+</span><span data-line="81">            <span class="s2">&quot;expected_mean&quot;</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;expected_mean&quot;</span><span class="p">]),</span> <span class="mi">2</span><span class="p">),</span>
+</span><span data-line="82">            <span class="s2">&quot;num_flagged&quot;</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;num_flagged&quot;</span><span class="p">]),</span>
+</span><span data-line="83">        <span class="p">}</span>
+</span><span data-line="84">        <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">intervals</span><span class="o">.</span><span class="n">iterrows</span><span class="p">()</span>
+</span><span data-line="85">    <span class="p">]</span>
+</span></pre></div>
+</div>
+<p>The second tool, <code class="docutils literal notranslate"><span class="pre">retrieve_reports</span></code>, is the tool with which the agent finds out whether an anomaly is already known to the engineers,
+for instance because it was caused by planned maintenance, or because an incident is already open for it.
+It searches the reports in the Bedrock knowledge base using a query and metadata filters specified by the language model.
+The tool returns the five reports that are most similar to the query, each with its metadata, its full text and its similarity score.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nd">@tool</span>
+</span><span data-line="2"><span class="k">def</span><span class="w"> </span><span class="nf">retrieve_reports</span><span class="p">(</span>
+</span><span data-line="3">        <span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="4">        <span class="n">device_ids</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="5">        <span class="n">report_types</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="6">        <span class="n">status</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="7">        <span class="n">filed_after</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="8"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+</span><span data-line="9"><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span data-line="10"><span class="sd">    Search the maintenance, incident and inspection reports of the devices, together with the</span>
+</span><span data-line="11"><span class="sd">    site-level notices.</span>
+</span><span data-line="12">
+</span><span data-line="13"><span class="sd">    Returns the five reports that are most similar to the query, each with its ID, type, device,</span>
+</span><span data-line="14"><span class="sd">    status, text and similarity score. The filters are optional and are applied together: a report</span>
+</span><span data-line="15"><span class="sd">    is returned only if it matches all the filters that are provided. Without filters, all the</span>
+</span><span data-line="16"><span class="sd">    reports are searched.</span>
+</span><span data-line="17">
+</span><span data-line="18"><span class="sd">    Args:</span>
+</span><span data-line="19"><span class="sd">        query: Text that the reports are compared with, for instance &quot;fault on device B&quot;.</span>
+</span><span data-line="20"><span class="sd">        device_ids: Devices of the reports, for instance [&quot;C&quot;, &quot;D&quot;]. The site-level notices, which</span>
+</span><span data-line="21"><span class="sd">            can affect several devices, have device &quot;site&quot; and are returned only if &quot;site&quot; is in</span>
+</span><span data-line="22"><span class="sd">            the list, for instance [&quot;C&quot;, &quot;site&quot;].</span>
+</span><span data-line="23"><span class="sd">        report_types: Types of the reports, among &quot;incident&quot;, &quot;inspection&quot;, &quot;maintenance&quot; and &quot;notice&quot;.</span>
+</span><span data-line="24"><span class="sd">        status: Status of the reports, &quot;open&quot; or &quot;closed&quot; for the incident reports and &quot;planned&quot;</span>
+</span><span data-line="25"><span class="sd">            for the other reports.</span>
+</span><span data-line="26"><span class="sd">        filed_after: Time after which the reports were filed, in UTC, formatted as</span>
+</span><span data-line="27"><span class="sd">            &quot;YYYY-MM-DD HH:MM:SS&quot;. This is the time at which a report was filed, which can be</span>
+</span><span data-line="28"><span class="sd">            later than the time of the work or of the event that the report describes.</span>
+</span><span data-line="29"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="30">    <span class="c1"># Define the search configuration: return the five closest reports, keeping only those that match</span>
+</span><span data-line="31">    <span class="c1"># all the filters provided by the model</span>
+</span><span data-line="32">    <span class="n">search_configuration</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;numberOfResults&quot;</span><span class="p">:</span> <span class="mi">5</span><span class="p">}</span>
+</span><span data-line="33">    <span class="n">filters</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="34">        <span class="p">(</span><span class="s2">&quot;device_id&quot;</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">,</span> <span class="n">device_ids</span><span class="p">),</span>
+</span><span data-line="35">        <span class="p">(</span><span class="s2">&quot;report_type&quot;</span><span class="p">,</span> <span class="s2">&quot;in&quot;</span><span class="p">,</span> <span class="n">report_types</span><span class="p">),</span>
+</span><span data-line="36">        <span class="p">(</span><span class="s2">&quot;status&quot;</span><span class="p">,</span> <span class="s2">&quot;equals&quot;</span><span class="p">,</span> <span class="n">status</span><span class="p">),</span>
+</span><span data-line="37">        <span class="p">(</span><span class="s2">&quot;created_time&quot;</span><span class="p">,</span> <span class="s2">&quot;greaterThan&quot;</span><span class="p">,</span> <span class="n">filed_after</span> <span class="ow">and</span> <span class="nb">int</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">to_datetime</span><span class="p">(</span><span class="n">filed_after</span><span class="p">,</span> <span class="n">utc</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">timestamp</span><span class="p">())),</span>
+</span><span data-line="38">    <span class="p">]</span>
+</span><span data-line="39">    <span class="n">conditions</span> <span class="o">=</span> <span class="p">[{</span><span class="n">operator</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="n">key</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="n">value</span><span class="p">}}</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">operator</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">filters</span> <span class="k">if</span> <span class="n">value</span><span class="p">]</span>
+</span><span data-line="40">    <span class="k">if</span> <span class="n">conditions</span><span class="p">:</span>
+</span><span data-line="41">        <span class="n">search_configuration</span><span class="p">[</span><span class="s2">&quot;filter&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">conditions</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">conditions</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="p">{</span><span class="s2">&quot;andAll&quot;</span><span class="p">:</span> <span class="n">conditions</span><span class="p">}</span>
+</span><span data-line="42">
+</span><span data-line="43">    <span class="c1"># Search the knowledge base: the query is embedded and compared with the embeddings of the reports,</span>
+</span><span data-line="44">    <span class="c1"># and the reports that match the filters are returned in decreasing order of similarity</span>
+</span><span data-line="45">    <span class="n">response</span> <span class="o">=</span> <span class="n">bedrock_agent_runtime</span><span class="o">.</span><span class="n">retrieve</span><span class="p">(</span>
+</span><span data-line="46">        <span class="n">knowledgeBaseId</span><span class="o">=</span><span class="n">KNOWLEDGE_BASE_ID</span><span class="p">,</span>
+</span><span data-line="47">        <span class="n">retrievalQuery</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="n">query</span><span class="p">},</span>
+</span><span data-line="48">        <span class="n">retrievalConfiguration</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;vectorSearchConfiguration&quot;</span><span class="p">:</span> <span class="n">search_configuration</span><span class="p">},</span>
+</span><span data-line="49">    <span class="p">)</span>
+</span><span data-line="50">
+</span><span data-line="51">    <span class="c1"># Return the metadata, the text and the similarity score of each report. The reports are not split</span>
+</span><span data-line="52">    <span class="c1"># into chunks, so each result is a full report, and the score measures how close it is to the query</span>
+</span><span data-line="53">    <span class="k">return</span> <span class="p">[</span>
+</span><span data-line="54">        <span class="p">{</span>
+</span><span data-line="55">            <span class="s2">&quot;report_id&quot;</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;metadata&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;report_id&quot;</span><span class="p">),</span>
+</span><span data-line="56">            <span class="s2">&quot;report_type&quot;</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;metadata&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;report_type&quot;</span><span class="p">),</span>
+</span><span data-line="57">            <span class="s2">&quot;device_id&quot;</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;metadata&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;device_id&quot;</span><span class="p">),</span>
+</span><span data-line="58">            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;metadata&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;status&quot;</span><span class="p">),</span>
+</span><span data-line="59">            <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;content&quot;</span><span class="p">][</span><span class="s2">&quot;text&quot;</span><span class="p">],</span>
+</span><span data-line="60">            <span class="s2">&quot;score&quot;</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;score&quot;</span><span class="p">],</span>
+</span><span data-line="61">        <span class="p">}</span>
+</span><span data-line="62">        <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">response</span><span class="p">[</span><span class="s2">&quot;retrievalResults&quot;</span><span class="p">]</span>
+</span><span data-line="63">    <span class="p">]</span>
+</span></pre></div>
+</div>
+<p>The third tool, <code class="docutils literal notranslate"><span class="pre">get_decisions</span></code>, is the tool with which the agent verifies whether an anomaly was already triaged, and whether the engineers were notified about it.
+The language model provides the device and a time window, and the tool returns the decisions taken on the anomalies of that device that were detected in the window, which it reads from the DynamoDB table.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nd">@tool</span>
+</span><span data-line="2"><span class="k">def</span><span class="w"> </span><span class="nf">get_decisions</span><span class="p">(</span><span class="n">device_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">start_time</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">end_time</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+</span><span data-line="3"><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span data-line="4"><span class="sd">    Get the decisions taken on the anomalies of a device over a period of time.</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="sd">    Each time that anomalies are triaged, the decisions are saved to the decisions table. The decisions</span>
+</span><span data-line="7"><span class="sd">    on the anomalies of the device that were detected between `start_time` and `end_time` are read</span>
+</span><span data-line="8"><span class="sd">    from the table. An anomaly that lasts across several detection times has one decision for each</span>
+</span><span data-line="9"><span class="sd">    of them.</span>
+</span><span data-line="10">
+</span><span data-line="11"><span class="sd">    Returns the decisions from the most recent to the oldest, each with the detection time (UTC),</span>
+</span><span data-line="12"><span class="sd">    the start and end time of the anomaly (UTC), the decision, the IDs of the reports that account</span>
+</span><span data-line="13"><span class="sd">    for the anomaly, the reason and whether a notification was sent to the engineers at that</span>
+</span><span data-line="14"><span class="sd">    detection time. At most 50 decisions are returned.</span>
+</span><span data-line="15">
+</span><span data-line="16"><span class="sd">    Args:</span>
+</span><span data-line="17"><span class="sd">        device_id: ID of the device, for instance &quot;A&quot;.</span>
+</span><span data-line="18"><span class="sd">        start_time: Start of the period, in UTC, formatted as &quot;YYYY-MM-DD HH:MM:SS&quot;.</span>
+</span><span data-line="19"><span class="sd">        end_time: End of the period, in UTC, formatted as &quot;YYYY-MM-DD HH:MM:SS&quot;. The decisions</span>
+</span><span data-line="20"><span class="sd">            taken at this time are included.</span>
+</span><span data-line="21"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="22">    <span class="c1"># Get the start and the end of the period, in the format of the detection times saved in the table</span>
+</span><span data-line="23">    <span class="n">start</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">start_time</span><span class="p">)</span><span class="o">.</span><span class="n">tz_localize</span><span class="p">(</span><span class="kc">None</span><span class="p">))</span>
+</span><span data-line="24">    <span class="n">end</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">end_time</span><span class="p">)</span><span class="o">.</span><span class="n">tz_localize</span><span class="p">(</span><span class="kc">None</span><span class="p">))</span>
+</span><span data-line="25">
+</span><span data-line="26">    <span class="c1"># Get the decisions on the device, from the most recent to the oldest, keeping the ones with</span>
+</span><span data-line="27">    <span class="c1"># a detection time in the period</span>
+</span><span data-line="28">    <span class="n">response</span> <span class="o">=</span> <span class="n">decisions_table</span><span class="o">.</span><span class="n">query</span><span class="p">(</span>
+</span><span data-line="29">        <span class="n">KeyConditionExpression</span><span class="o">=</span><span class="n">Key</span><span class="p">(</span><span class="s2">&quot;device_id&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">eq</span><span class="p">(</span><span class="n">device_id</span><span class="p">),</span>
+</span><span data-line="30">        <span class="n">FilterExpression</span><span class="o">=</span><span class="n">Attr</span><span class="p">(</span><span class="s2">&quot;detection_time&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">),</span>
+</span><span data-line="31">        <span class="n">ScanIndexForward</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span data-line="32">    <span class="p">)</span>
+</span><span data-line="33">
+</span><span data-line="34">    <span class="c1"># Return the 50 most recent decisions</span>
+</span><span data-line="35">    <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;detection_time&quot;</span><span class="p">,</span> <span class="s2">&quot;start_time&quot;</span><span class="p">,</span> <span class="s2">&quot;end_time&quot;</span><span class="p">,</span> <span class="s2">&quot;decision&quot;</span><span class="p">,</span> <span class="s2">&quot;report_ids&quot;</span><span class="p">,</span> <span class="s2">&quot;reason&quot;</span><span class="p">,</span> <span class="s2">&quot;notified&quot;</span><span class="p">]</span>
+</span><span data-line="36">    <span class="k">return</span> <span class="p">[{</span><span class="n">field</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="n">field</span><span class="p">]</span> <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">}</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">response</span><span class="p">[</span><span class="s2">&quot;Items&quot;</span><span class="p">][:</span><span class="mi">50</span><span class="p">]]</span>
+</span></pre></div>
+</div>
+<p>The fourth tool, <code class="docutils literal notranslate"><span class="pre">send_notification</span></code>, is the tool with which the agent notifies the engineers about an unexplained anomaly.
+The subject and the body of the message are written by the language model, and the message is published to the SNS topic that the engineers are subscribed to.
+The tool also adds the ID of each message that it sends to a list, which the entrypoint uses to establish whether the engineers were notified during the invocation.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># IDs of the notifications sent during the current invocation. AgentCore Runtime runs each session</span>
+</span><span data-line="2"><span class="c1"># in its own environment, so only one invocation at a time uses this list.</span>
+</span><span data-line="3"><span class="n">notifications</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="4">
+</span><span data-line="5">
+</span><span data-line="6"><span class="nd">@tool</span>
+</span><span data-line="7"><span class="k">def</span><span class="w"> </span><span class="nf">send_notification</span><span class="p">(</span><span class="n">subject</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="8"><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span data-line="9"><span class="sd">    Send a notification to the engineers.</span>
+</span><span data-line="10">
+</span><span data-line="11"><span class="sd">    Returns the ID of the message that was sent.</span>
+</span><span data-line="12">
+</span><span data-line="13"><span class="sd">    Args:</span>
+</span><span data-line="14"><span class="sd">        subject: Subject line of the notification, of at most 100 characters.</span>
+</span><span data-line="15"><span class="sd">        message: Body of the notification, in plain text.</span>
+</span><span data-line="16"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="17">    <span class="c1"># Publish the notification to the SNS topic, cutting the subject to the maximum length accepted by SNS</span>
+</span><span data-line="18">    <span class="n">response</span> <span class="o">=</span> <span class="n">sns</span><span class="o">.</span><span class="n">publish</span><span class="p">(</span>
+</span><span data-line="19">        <span class="n">TopicArn</span><span class="o">=</span><span class="n">SNS_TOPIC_ARN</span><span class="p">,</span>
+</span><span data-line="20">        <span class="n">Subject</span><span class="o">=</span><span class="n">subject</span><span class="p">[:</span><span class="mi">100</span><span class="p">],</span>
+</span><span data-line="21">        <span class="n">Message</span><span class="o">=</span><span class="n">message</span><span class="p">,</span>
+</span><span data-line="22">    <span class="p">)</span>
+</span><span data-line="23">
+</span><span data-line="24">    <span class="c1"># Record that a notification was sent, such that the decision does not rely on the model to report it</span>
+</span><span data-line="25">    <span class="n">notifications</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">response</span><span class="p">[</span><span class="s2">&quot;MessageId&quot;</span><span class="p">])</span>
+</span><span data-line="26">
+</span><span data-line="27">    <span class="c1"># Return the ID of the message</span>
+</span><span data-line="28">    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;message_id&quot;</span><span class="p">:</span> <span class="n">response</span><span class="p">[</span><span class="s2">&quot;MessageId&quot;</span><span class="p">]}</span>
+</span></pre></div>
+</div>
+</section>
+<section id="system-prompt">
+<h3>3.2 System prompt<a class="headerlink" href="#system-prompt" title="Link to this heading">¶</a></h3>
+<p>The system prompt describes the task of the agent, the input that it receives from the anomaly detection job, which is one anomaly for each invocation, and the three possible decisions.
+It does not say how to investigate an anomaly, which is left to the language model.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># System prompt of the agent</span>
+</span><span data-line="2"><span class="n">SYSTEM_PROMPT</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="3">    <span class="c1"># Role of the agent</span>
+</span><span data-line="4">    <span class="s2">&quot;You triage anomalies detected in the readings of a set of devices. &quot;</span>
+</span><span data-line="5">    <span class="s2">&quot;For each anomaly you decide whether the engineers already know about it or whether it needs their attention.</span><span class="se">\n\n</span><span class="s2">&quot;</span>
+</span><span data-line="6">
+</span><span data-line="7">    <span class="c1"># Input of the agent</span>
+</span><span data-line="8">    <span class="s2">&quot;You receive the detection time and one anomaly. The anomaly has a device ID, a start and end time (UTC), &quot;</span>
+</span><span data-line="9">    <span class="s2">&quot;the mean of the observed readings over the interval, the mean of the readings expected by the anomaly &quot;</span>
+</span><span data-line="10">    <span class="s2">&quot;detection model over the interval, the largest absolute difference between the two and the threshold of the &quot;</span>
+</span><span data-line="11">    <span class="s2">&quot;device. An anomaly that is still in progress is received again at the following detection times, with the &quot;</span>
+</span><span data-line="12">    <span class="s2">&quot;readings added since.</span><span class="se">\n\n</span><span class="s2">&quot;</span>
+</span><span data-line="13">
+</span><span data-line="14">    <span class="c1"># Possible decisions</span>
+</span><span data-line="15">    <span class="s2">&quot;Use the tools to investigate the anomaly, then classify it as:</span><span class="se">\n</span><span class="s2">&quot;</span>
+</span><span data-line="16">    <span class="s2">&quot;- </span><span class="se">\&quot;</span><span class="s2">explained</span><span class="se">\&quot;</span><span class="s2">: a report describes work or an event that accounts for the anomaly.</span><span class="se">\n</span><span class="s2">&quot;</span>
+</span><span data-line="17">    <span class="s2">&quot;- </span><span class="se">\&quot;</span><span class="s2">known</span><span class="se">\&quot;</span><span class="s2">: the anomaly is a recurrence of a problem for which an incident is still open.</span><span class="se">\n</span><span class="s2">&quot;</span>
+</span><span data-line="18">    <span class="s2">&quot;- </span><span class="se">\&quot;</span><span class="s2">unexplained</span><span class="se">\&quot;</span><span class="s2">: everything else.</span><span class="se">\n\n</span><span class="s2">&quot;</span>
+</span><span data-line="19">
+</span><span data-line="20">    <span class="c1"># When to notify the engineers</span>
+</span><span data-line="21">    <span class="s2">&quot;Send a notification to the engineers if the anomaly is unexplained and they have not already been notified &quot;</span>
+</span><span data-line="22">    <span class="s2">&quot;about it, and only in that case. &quot;</span>
+</span><span data-line="23">    <span class="s2">&quot;When in doubt, classify the anomaly as unexplained.</span><span class="se">\n\n</span><span class="s2">&quot;</span>
+</span><span data-line="24">
+</span><span data-line="25">    <span class="c1"># Output of the agent</span>
+</span><span data-line="26">    <span class="s2">&quot;End with your decision on the anomaly.&quot;</span>
+</span><span data-line="27"><span class="p">)</span>
+</span></pre></div>
+</div>
+</section>
+<section id="structured-output">
+<h3>3.3 Structured output<a class="headerlink" href="#structured-output" title="Link to this heading">¶</a></h3>
+<p>The agent returns its decision as structured output.
+The language model is required to end each invocation by filling in a <code class="docutils literal notranslate"><span class="pre">Decision</span></code> object, which contains the decision, which can only be one of three values
+(explained, known or unexplained), the reports that account for the anomaly, and the reason for the decision.
+The object contains only what the language model decides.
+The device and the times of the anomaly are taken from the input of the agent, and whether the engineers were notified is taken from the record kept by the notification tool,
+so neither is reported by the language model.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">class</span><span class="w"> </span><span class="nc">Decision</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+</span><span data-line="2"><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span data-line="3"><span class="sd">    Outcome of the triage of the anomaly.</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="sd">    Used as the structured output model of the agent: the model is required to end the investigation</span>
+</span><span data-line="6"><span class="sd">    by filling in this object, which is validated and saved to the decisions table. It contains only</span>
+</span><span data-line="7"><span class="sd">    what the model decides: the anomaly that the decision refers to is taken from the input, and</span>
+</span><span data-line="8"><span class="sd">    whether the engineers were notified is taken from the calls to the notification tool.</span>
+</span><span data-line="9"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="10">    <span class="c1"># Decision, which can only take one of the three values</span>
+</span><span data-line="11">    <span class="n">decision</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;explained&quot;</span><span class="p">,</span> <span class="s2">&quot;known&quot;</span><span class="p">,</span> <span class="s2">&quot;unexplained&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">&quot;Decision on the anomaly.&quot;</span><span class="p">)</span>
+</span><span data-line="12">
+</span><span data-line="13">    <span class="c1"># Reports and reason behind the decision</span>
+</span><span data-line="14">    <span class="n">report_ids</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
+</span><span data-line="15">        <span class="n">description</span><span class="o">=</span><span class="s2">&quot;IDs of the reports that account for the anomaly. Empty if the anomaly is unexplained.&quot;</span>
+</span><span data-line="16">    <span class="p">)</span>
+</span><span data-line="17">    <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">&quot;Reason for the decision, in one or two sentences.&quot;</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</section>
+<section id="entrypoint">
+<h3>3.4 Entrypoint<a class="headerlink" href="#entrypoint" title="Link to this heading">¶</a></h3>
+<p>The entrypoint is the function that AgentCore Runtime runs when the agent is invoked.
+The entrypoint creates a new agent with the four tools and the system prompt, builds the prompt from the detection time and the anomaly that it receives from the anomaly detection job, and runs the agent.
+It then combines the output of the language model with the device and the times of the anomaly, and with the record of the notifications sent during the invocation,
+and saves the decision to the DynamoDB table.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Create the AgentCore app</span>
+</span><span data-line="2"><span class="n">app</span> <span class="o">=</span> <span class="n">BedrockAgentCoreApp</span><span class="p">()</span>
+</span><span data-line="3">
+</span><span data-line="4">
+</span><span data-line="5"><span class="c1"># Define the entrypoint, which is the function that AgentCore runs when the agent is invoked</span>
+</span><span data-line="6"><span class="nd">@app</span><span class="o">.</span><span class="n">entrypoint</span>
+</span><span data-line="7"><span class="k">def</span><span class="w"> </span><span class="nf">invoke</span><span class="p">(</span><span class="n">payload</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">RequestContext</span><span class="p">):</span>
+</span><span data-line="8">    <span class="c1"># Get the detection time and the anomaly to triage</span>
+</span><span data-line="9">    <span class="n">detection_time</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">payload</span><span class="p">[</span><span class="s2">&quot;detection_time&quot;</span><span class="p">])</span><span class="o">.</span><span class="n">tz_localize</span><span class="p">(</span><span class="kc">None</span><span class="p">))</span>
+</span><span data-line="10">    <span class="n">anomaly</span> <span class="o">=</span> <span class="n">payload</span><span class="p">[</span><span class="s2">&quot;anomaly&quot;</span><span class="p">]</span>
+</span><span data-line="11">
+</span><span data-line="12">    <span class="c1"># Create a new agent for each invocation. The agent does not keep the previous conversations:</span>
+</span><span data-line="13">    <span class="c1"># what it knows about the past comes from the tools.</span>
+</span><span data-line="14">    <span class="n">agent</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span>
+</span><span data-line="15">        <span class="n">model</span><span class="o">=</span><span class="n">MODEL_ID</span><span class="p">,</span>
+</span><span data-line="16">        <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">get_device_readings</span><span class="p">,</span> <span class="n">retrieve_reports</span><span class="p">,</span> <span class="n">get_decisions</span><span class="p">,</span> <span class="n">send_notification</span><span class="p">],</span>
+</span><span data-line="17">        <span class="n">system_prompt</span><span class="o">=</span><span class="n">SYSTEM_PROMPT</span><span class="p">,</span>
+</span><span data-line="18">    <span class="p">)</span>
+</span><span data-line="19">
+</span><span data-line="20">    <span class="c1"># Build the prompt from the detection time and the anomaly</span>
+</span><span data-line="21">    <span class="n">prompt</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="22">        <span class="sa">f</span><span class="s2">&quot;Detection time: </span><span class="si">{</span><span class="n">detection_time</span><span class="si">}</span><span class="s2"> UTC</span><span class="se">\n\n</span><span class="s2">&quot;</span>
+</span><span data-line="23">        <span class="sa">f</span><span class="s2">&quot;Anomaly:</span><span class="se">\n</span><span class="si">{</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">anomaly</span><span class="p">,</span><span class="w"> </span><span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+</span><span data-line="24">    <span class="p">)</span>
+</span><span data-line="25">
+</span><span data-line="26">    <span class="c1"># Run the agent, which returns its decision in the format defined above</span>
+</span><span data-line="27">    <span class="n">notifications</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+</span><span data-line="28">    <span class="n">output</span> <span class="o">=</span> <span class="n">agent</span><span class="p">(</span><span class="n">prompt</span><span class="p">,</span> <span class="n">structured_output_model</span><span class="o">=</span><span class="n">Decision</span><span class="p">)</span><span class="o">.</span><span class="n">structured_output</span>
+</span><span data-line="29">
+</span><span data-line="30">    <span class="c1"># Build the decision. The device and the times are the ones received from the anomaly detection</span>
+</span><span data-line="31">    <span class="c1"># job, and the notification is the one recorded by the tool, so neither is reported by the model.</span>
+</span><span data-line="32">    <span class="n">decision</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="33">        <span class="s2">&quot;device_id&quot;</span><span class="p">:</span> <span class="n">anomaly</span><span class="p">[</span><span class="s2">&quot;device_id&quot;</span><span class="p">],</span>
+</span><span data-line="34">        <span class="s2">&quot;start_time&quot;</span><span class="p">:</span> <span class="n">anomaly</span><span class="p">[</span><span class="s2">&quot;start_time&quot;</span><span class="p">],</span>
+</span><span data-line="35">        <span class="s2">&quot;end_time&quot;</span><span class="p">:</span> <span class="n">anomaly</span><span class="p">[</span><span class="s2">&quot;end_time&quot;</span><span class="p">],</span>
+</span><span data-line="36">        <span class="s2">&quot;decision&quot;</span><span class="p">:</span> <span class="n">output</span><span class="o">.</span><span class="n">decision</span><span class="p">,</span>
+</span><span data-line="37">        <span class="s2">&quot;report_ids&quot;</span><span class="p">:</span> <span class="n">output</span><span class="o">.</span><span class="n">report_ids</span> <span class="k">if</span> <span class="n">output</span><span class="o">.</span><span class="n">decision</span> <span class="o">!=</span> <span class="s2">&quot;unexplained&quot;</span> <span class="k">else</span> <span class="p">[],</span>
+</span><span data-line="38">        <span class="s2">&quot;reason&quot;</span><span class="p">:</span> <span class="n">output</span><span class="o">.</span><span class="n">reason</span><span class="p">,</span>
+</span><span data-line="39">        <span class="s2">&quot;notified&quot;</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">notifications</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span>
+</span><span data-line="40">    <span class="p">}</span>
+</span><span data-line="41">
+</span><span data-line="42">    <span class="c1"># Save the decision to DynamoDB, together with the detection time and with the session ID, which</span>
+</span><span data-line="43">    <span class="c1"># identifies the invocation in the traces. The sort key is the detection time followed by the</span>
+</span><span data-line="44">    <span class="c1"># start time of the anomaly, such that the decisions taken on the same anomaly at different</span>
+</span><span data-line="45">    <span class="c1"># detection times are all kept.</span>
+</span><span data-line="46">    <span class="n">decisions_table</span><span class="o">.</span><span class="n">put_item</span><span class="p">(</span>
+</span><span data-line="47">        <span class="n">Item</span><span class="o">=</span><span class="p">{</span>
+</span><span data-line="48">            <span class="o">**</span><span class="n">decision</span><span class="p">,</span>
+</span><span data-line="49">            <span class="s2">&quot;decision_id&quot;</span><span class="p">:</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">detection_time</span><span class="si">}</span><span class="s2">#</span><span class="si">{</span><span class="n">anomaly</span><span class="p">[</span><span class="s1">&#39;start_time&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+</span><span data-line="50">            <span class="s2">&quot;detection_time&quot;</span><span class="p">:</span> <span class="n">detection_time</span><span class="p">,</span>
+</span><span data-line="51">            <span class="s2">&quot;session_id&quot;</span><span class="p">:</span> <span class="n">context</span><span class="o">.</span><span class="n">session_id</span><span class="p">,</span>
+</span><span data-line="52">        <span class="p">}</span>
+</span><span data-line="53">    <span class="p">)</span>
+</span><span data-line="54">
+</span><span data-line="55">    <span class="c1"># Return the decision</span>
+</span><span data-line="56">    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;decision&quot;</span><span class="p">:</span> <span class="n">decision</span><span class="p">}</span>
+</span><span data-line="57">
+</span><span data-line="58">
+</span><span data-line="59"><span class="c1"># Run the AgentCore app, which listens for invocations on port 8080</span>
+</span><span data-line="60"><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+</span><span data-line="61">    <span class="n">app</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+</span></pre></div>
+</div>
+</section>
+</section>
+<section id="demonstration">
+<h2>4. Demonstration<a class="headerlink" href="#demonstration" title="Link to this heading">¶</a></h2>
+<p>This section presents the results obtained by running the solution on the synthetic dataset of readings and reports provided in the <a class="reference external" href="https://github.com/flaviagiammarino/agentcore-time-series-anomaly-triage">GitHub repository</a>.
+The dataset is used for illustration only, to show how the agent investigates the anomalies and reaches its decisions.
+The results are not an evaluation of the agent’s accuracy, which would require a larger set of anomalies and reports with known outcomes.</p>
+<section id="data">
+<h3>4.1 Data<a class="headerlink" href="#data" title="Link to this heading">¶</a></h3>
+<p>The dataset contains the readings of four devices, A, B, C and D, with one reading per minute.
+Each device has 4,096 readings, from 2026-12-01 00:00 UTC to 2026-12-03 20:15 UTC.</p>
+<p>The dataset also contains four reports filed by the engineers over the same period.
+The reports are short text files describing the work planned on the devices and the faults that are being investigated:
+a maintenance report on device A (MNT-0001), an incident report on device B (INC-0001), an inspection report on device C (INS-0001)
+and a site notice about devices C and D (NOT-0001).
+The maintenance report on device A is shown below.</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">Report ID: MNT-0001
+</span><span data-line="2">Type: maintenance
+</span><span data-line="3">Scope: Device A
+</span><span data-line="4">Status: planned
+</span><span data-line="5">Filed: 2026-12-01 10:00 UTC
+</span><span data-line="6">
+</span><span data-line="7">Planned maintenance on device A between 2026-12-02 05:52 UTC and 2026-12-02 06:05 UTC.
+</span><span data-line="8">
+</span><span data-line="9">The work requires the device to be switched off. Device A will be switched off at
+</span><span data-line="10">2026-12-02 05:56 UTC and switched back on at 2026-12-02 05:59 UTC.
+</span></pre></div>
+</div>
+<p>The dataset is split at a deployment time <code class="docutils literal notranslate"><span class="pre">T</span></code>, which is set to 2026-12-01 17:04 UTC.
+The 1,024 readings of each device before <code class="docutils literal notranslate"><span class="pre">T</span></code> contain no anomalies, and are used for calibrating the thresholds.
+The readings from <code class="docutils literal notranslate"><span class="pre">T</span></code> onwards contain six anomalies, and are used for running the anomaly detection job, which invokes the agent.</p>
+</section>
+<section id="agent-decisions">
+<h3>4.2 Agent decisions<a class="headerlink" href="#agent-decisions" title="Link to this heading">¶</a></h3>
+<p>The data from <code class="docutils literal notranslate"><span class="pre">T</span></code> onwards are replayed as if they were arriving in real time, with one run of the anomaly detection job every five minutes.
+Before each run, the readings received since the previous run are written to the database, and the reports filed since the previous run are added to the knowledge base,
+so that the agent sees only the data that were available at that time.
+This is done only for the demonstration: in practice, the readings and the reports arrive independently of the anomaly detection job.</p>
+<p>The replay consists of 615 runs of the job. Six of them have anomalies to triage, and the agent is invoked seven times,
+as the last of these runs has two anomalies, which are triaged in separate invocations. The decisions are shown in the table below.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 10.0%" />
+<col style="width: 16.0%" />
+<col style="width: 8.0%" />
+<col style="width: 22.0%" />
+<col style="width: 14.0%" />
+<col style="width: 10.0%" />
+<col style="width: 20.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Invocation</p></th>
+<th class="head"><p>Detection time (UTC)</p></th>
+<th class="head"><p>Device</p></th>
+<th class="head"><p>Anomalous readings (UTC)</p></th>
+<th class="head"><p>Decision</p></th>
+<th class="head"><p>Notified</p></th>
+<th class="head"><p>Reports</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1</p></td>
+<td><p>Dec 1, 19:45</p></td>
+<td><p>B</p></td>
+<td><p>Dec 1, 19:40 to 19:41</p></td>
+<td><p>unexplained</p></td>
+<td><p>yes</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>2</p></td>
+<td><p>Dec 2, 06:00</p></td>
+<td><p>A</p></td>
+<td><p>Dec 2, 05:56 to 05:58</p></td>
+<td><p>explained</p></td>
+<td><p>no</p></td>
+<td><p>MNT-0001</p></td>
+</tr>
+<tr class="row-even"><td><p>3</p></td>
+<td><p>Dec 2, 22:55</p></td>
+<td><p>B</p></td>
+<td><p>Dec 2, 22:52 to 22:53</p></td>
+<td><p>known</p></td>
+<td><p>no</p></td>
+<td><p>INC-0001</p></td>
+</tr>
+<tr class="row-odd"><td><p>4</p></td>
+<td><p>Dec 3, 06:55</p></td>
+<td><p>C</p></td>
+<td><p>Dec 3, 06:54</p></td>
+<td><p>unexplained</p></td>
+<td><p>yes</p></td>
+<td></td>
+</tr>
+<tr class="row-even"><td><p>5</p></td>
+<td><p>Dec 3, 07:00</p></td>
+<td><p>C</p></td>
+<td><p>Dec 3, 06:54 to 06:55</p></td>
+<td><p>unexplained</p></td>
+<td><p>no</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>6</p></td>
+<td><p>Dec 3, 15:35</p></td>
+<td><p>C</p></td>
+<td><p>Dec 3, 15:32 to 15:34</p></td>
+<td><p>explained</p></td>
+<td><p>no</p></td>
+<td><p>NOT-0001</p></td>
+</tr>
+<tr class="row-even"><td><p>7</p></td>
+<td><p>Dec 3, 15:35</p></td>
+<td><p>D</p></td>
+<td><p>Dec 3, 15:32 to 15:34</p></td>
+<td><p>explained</p></td>
+<td><p>no</p></td>
+<td><p>NOT-0001</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Invocation 1 (Dec 1, 19:45 UTC): first spike on device B</strong></p>
+<p>No report mentions device B when the spike is detected, so the agent classifies it as unexplained and notifies the engineers.
+The email that the engineers receive is shown below the decision.</p>
+<div id="figure-3" class="figure-block">
+
+<img
+    src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-B-20261201-1945.png"
+    class="figure-image"
+    alt="Observed and expected readings of device B around the anomaly detected on December 1 at 19:45 UTC, which the agent classified as unexplained."
+>
+
+<p>
+<span class="figure-label">Figure 3:</span>
+<span>Observed and expected readings of device B around the anomaly detected on December 1 at 19:45 UTC, which the agent classified as unexplained.</span>
+</p>
+
+</div>
+
+<div class="agent-decision unexplained">
+
+<p><strong>Decision:</strong> unexplained<br><strong>Engineers notified:</strong> yes</p>
+
+<p><strong>Reason given by the agent:</strong> Device B showed a two-minute spike to ~117 (19:40-19:41 UTC) against an expected ~62, then returned to normal at 19:42. No maintenance, inspection, incident, or site notice report accounts for it, no open incident exists for device B, and no prior decision or notification exists for this anomaly. Engineers have been notified.</p>
+
+</div>
+
+<div class="agent-email">
+
+<div class="agent-email-header">
+
+<p><span class="agent-email-field">From</span> AWS Notifications &lt;no-reply@sns.amazonaws.com&gt;</p>
+
+<p><span class="agent-email-field">To</span> Engineers</p>
+
+<p><span class="agent-email-field">Subject</span> <strong>Unexplained anomaly on device B: 2-min spike to ~117 (expected ~62) on 2026-12-01</strong></p>
+
+</div>
+
+<div class="agent-email-body">
+
+<p>An anomaly was detected on device B at 2026-12-01 19:45 UTC.</p>
+
+<p>Anomaly interval: 2026-12-01 19:40:00 to 19:41:00 UTC (2 readings)<br>Observed mean: 116.55 (expected mean 61.97); readings 117.04 at 19:40 and 116.07 at 19:41.<br>Max absolute error: 54.83 (device threshold 20.71).</p>
+
+<p>Context: readings were normal (~61-63) through 19:39 and returned to normal (61.47) at 19:42, so this was a brief two-minute spike.</p>
+
+<p>Triage: no maintenance, inspection, incident, or site notice reports account for the event; there are no open incidents for device B and no prior notifications for this anomaly. Classification: unexplained. Please investigate.</p>
+
+</div>
+
+</div><p><strong>Invocation 2 (Dec 2, 06:00 UTC): zero readings on device A</strong></p>
+<p>The zero readings fall within the period in which the maintenance report says that the device is switched off,
+so the agent classifies the anomaly as explained and does not notify the engineers.</p>
+<div id="figure-4" class="figure-block">
+
+<img
+    src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-A-20261202-0600.png"
+    class="figure-image"
+    alt="Observed and expected readings of device A around the anomaly detected on December 2 at 06:00 UTC, which the agent classified as explained."
+>
+
+<p>
+<span class="figure-label">Figure 4:</span>
+<span>Observed and expected readings of device A around the anomaly detected on December 2 at 06:00 UTC, which the agent classified as explained.</span>
+</p>
+
+</div>
+
+<div class="agent-decision explained">
+
+<p><strong>Decision:</strong> explained<br><strong>Engineers notified:</strong> no</p>
+
+<p><strong>Reason given by the agent:</strong> Planned maintenance report MNT-0001 states device A would be switched off at 05:56 UTC and back on at 05:59 UTC on 2026-12-02. Readings confirm the device dropped to 0.0 exactly at 05:56, remained at zero through 05:58, and resumed normal output at 05:59, matching the reported work.</p>
+
+</div><p><strong>Invocation 3 (Dec 2, 22:55 UTC): second spike on device B</strong></p>
+<p>The spike is detected after the incident report has been filed.
+The agent finds the open incident and its own decision on the first spike, and classifies the new spike as a recurrence of the same fault, so no notification is sent.</p>
+<div id="figure-5" class="figure-block">
+
+<img
+    src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-B-20261202-2255.png"
+    class="figure-image"
+    alt="Observed and expected readings of device B around the anomaly detected on December 2 at 22:55 UTC, which the agent classified as known."
+>
+
+<p>
+<span class="figure-label">Figure 5:</span>
+<span>Observed and expected readings of device B around the anomaly detected on December 2 at 22:55 UTC, which the agent classified as known.</span>
+</p>
+
+</div>
+
+<div class="agent-decision known">
+
+<p><strong>Decision:</strong> known<br><strong>Engineers notified:</strong> no</p>
+
+<p><strong>Reason given by the agent:</strong> Device B again shows a brief two-minute spike to ~120 against an expected ~59, matching the 2026-12-01 19:40 anomaly on which open incident INC-0001 was raised (fault unresolved, device still in operation). This is a recurrence of the problem covered by the still-open incident, so no new notification is sent.</p>
+
+</div><p><strong>Invocation 4 (Dec 3, 06:55 UTC): spike on device C</strong></p>
+<p>The spike is first detected when only one of its readings has been received.
+The inspection report covers this period, but the inspection is visual only, so the agent does not accept it as an explanation and notifies the engineers.
+The email that the engineers receive is shown below the decision.</p>
+<div id="figure-6" class="figure-block">
+
+<img
+    src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-C-20261203-0655.png"
+    class="figure-image"
+    alt="Observed and expected readings of device C around the anomaly detected on December 3 at 06:55 UTC, which the agent classified as unexplained."
+>
+
+<p>
+<span class="figure-label">Figure 6:</span>
+<span>Observed and expected readings of device C around the anomaly detected on December 3 at 06:55 UTC, which the agent classified as unexplained.</span>
+</p>
+
+</div>
+
+<div class="agent-decision unexplained">
+
+<p><strong>Decision:</strong> unexplained<br><strong>Engineers notified:</strong> yes</p>
+
+<p><strong>Reason given by the agent:</strong> A single reading on device C spiked to 48.92 (expected 23.95, error 24.97 &gt; threshold 9.03) at 2026-12-03 06:54 UTC after a normal night. The only related report is a planned visual-only inspection (INS-0001) during which the device stays in operation with no settings changed, so it does not account for the spike; the site notice concerns a later switch-off. No open incident or prior decision exists for device C, so engineers were notified.</p>
+
+</div>
+
+<div class="agent-email">
+
+<div class="agent-email-header">
+
+<p><span class="agent-email-field">From</span> AWS Notifications &lt;no-reply@sns.amazonaws.com&gt;</p>
+
+<p><span class="agent-email-field">To</span> Engineers</p>
+
+<p><span class="agent-email-field">Subject</span> <strong>Unexplained anomaly on device C at 2026-12-03 06:54 UTC</strong></p>
+
+</div>
+
+<div class="agent-email-body">
+
+<p>Device C showed a single-reading spike at 2026-12-03 06:54 UTC: observed 48.92 vs expected 23.95 (max absolute error 24.97, device threshold 9.03). Readings were normal all night until this spike. A visual-only inspection (INS-0001, 06:29-07:16 UTC) was in progress, but it involves no operational changes and does not account for the spike. No open incident or prior decisions exist for device C. Please investigate.</p>
+
+</div>
+
+</div><p><strong>Invocation 5 (Dec 3, 07:00 UTC): spike on device C, second detection</strong></p>
+<p>Five minutes later, the same anomaly is sent to the agent again, as one more of its readings has been flagged since the previous run.
+The agent finds its previous decision and does not notify the engineers a second time.</p>
+<div id="figure-7" class="figure-block">
+
+<img
+    src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-C-20261203-0700.png"
+    class="figure-image"
+    alt="Observed and expected readings of device C around the anomaly detected on December 3 at 07:00 UTC, which the agent classified as unexplained."
+>
+
+<p>
+<span class="figure-label">Figure 7:</span>
+<span>Observed and expected readings of device C around the anomaly detected on December 3 at 07:00 UTC, which the agent classified as unexplained.</span>
+</p>
+
+</div>
+
+<div class="agent-decision unexplained">
+
+<p><strong>Decision:</strong> unexplained<br><strong>Engineers notified:</strong> no</p>
+
+<p><strong>Reason given by the agent:</strong> Device C spiked to ~48.8 (expected ~24, threshold 9.03) for two readings at 06:54–06:55 UTC, then returned to normal at 06:56. No report accounts for it: the planned inspection INS-0001 is visual-only with the device in normal operation and no settings changed, the site notice NOT-0001 concerns a later switch-off at 15:32 UTC, and the only open incident (INC-0001) is for device B. This is the same anomaly already triaged as unexplained at the 06:55 detection time, when the engineers were notified, so no new notification was sent.</p>
+
+</div><p><strong>Invocation 6 (Dec 3, 15:35 UTC): zero readings on device C</strong></p>
+<p>The zero readings of devices C and D are detected by the same run of the job, and are triaged in two separate invocations.
+The zero readings of device C fall within the period in which the site notice says that the two devices are switched off,
+so the agent classifies the anomaly as explained and does not notify the engineers.
+The last reading available at the detection time is the one at 15:34 UTC, so the end of the switch-off given in the reason is taken from the site notice, and not from the readings.</p>
+<div id="figure-8" class="figure-block">
+
+<img
+    src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-C-20261203-1535.png"
+    class="figure-image"
+    alt="Observed and expected readings of device C around the anomaly detected on December 3 at 15:35 UTC, which the agent classified as explained."
+>
+
+<p>
+<span class="figure-label">Figure 8:</span>
+<span>Observed and expected readings of device C around the anomaly detected on December 3 at 15:35 UTC, which the agent classified as explained.</span>
+</p>
+
+</div>
+
+<div class="agent-decision explained">
+
+<p><strong>Decision:</strong> explained<br><strong>Engineers notified:</strong> no</p>
+
+<p><strong>Reason given by the agent:</strong> Device C read exactly 0.0 from 15:32 to 15:34 UTC (expected ~20), which matches site notice NOT-0001: devices C and D were switched off at 15:32 UTC and back on at 15:35 UTC for site work. The anomaly ends exactly when power was restored, so it is explained by the planned switch-off.</p>
+
+</div><p><strong>Invocation 7 (Dec 3, 15:35 UTC): zero readings on device D</strong></p>
+<p>The agent reaches the same decision on device D, on the basis of the same site notice.</p>
+<div id="figure-9" class="figure-block">
+
+<img
+    src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-D-20261203-1535.png"
+    class="figure-image"
+    alt="Observed and expected readings of device D around the anomaly detected on December 3 at 15:35 UTC, which the agent classified as explained."
+>
+
+<p>
+<span class="figure-label">Figure 9:</span>
+<span>Observed and expected readings of device D around the anomaly detected on December 3 at 15:35 UTC, which the agent classified as explained.</span>
+</p>
+
+</div>
+
+<div class="agent-decision explained">
+
+<p><strong>Decision:</strong> explained<br><strong>Engineers notified:</strong> no</p>
+
+<p><strong>Reason given by the agent:</strong> Site notice NOT-0001 states that device D was switched off from 2026-12-03 15:32 UTC until 15:35 UTC for work on the site. The anomaly (15:32–15:34, observed readings of 0.0 against expected ~37) matches this planned shutdown exactly, so no notification is needed.</p>
+
+</div></section>
+<section id="agent-traces">
+<h3>4.3 Agent traces<a class="headerlink" href="#agent-traces" title="Link to this heading">¶</a></h3>
+<p>The container of the agent runs with the OpenTelemetry instrumentation, so each invocation is recorded as a trace in Amazon CloudWatch.
+The table below summarizes the seven invocations.
+For each invocation, it shows the number of language model calls, the number of calls to each tool, the duration,
+and the numbers of input and output tokens, which are the totals across the language model calls.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 9.3%" />
+<col style="width: 7.5%" />
+<col style="width: 12.1%" />
+<col style="width: 9.3%" />
+<col style="width: 8.4%" />
+<col style="width: 10.3%" />
+<col style="width: 9.3%" />
+<col style="width: 9.3%" />
+<col style="width: 7.5%" />
+<col style="width: 8.4%" />
+<col style="width: 8.4%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Invocation</p></th>
+<th class="head"><p>Device</p></th>
+<th class="head"><p>Agent decision</p></th>
+<th class="head"><p>Language model calls</p></th>
+<th class="head"><p>InfluxDB queries</p></th>
+<th class="head"><p>Knowledge base searches</p></th>
+<th class="head"><p>DynamoDB table lookups</p></th>
+<th class="head"><p>SNS notifications</p></th>
+<th class="head"><p>Seconds</p></th>
+<th class="head"><p>Input tokens</p></th>
+<th class="head"><p>Output tokens</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1</p></td>
+<td><p>B</p></td>
+<td><p>unexplained</p></td>
+<td><p>5</p></td>
+<td><p>2</p></td>
+<td><p>6</p></td>
+<td><p>1</p></td>
+<td><p>1</p></td>
+<td><p>15.0</p></td>
+<td><p>25,322</p></td>
+<td><p>1,812</p></td>
+</tr>
+<tr class="row-odd"><td><p>2</p></td>
+<td><p>A</p></td>
+<td><p>explained</p></td>
+<td><p>2</p></td>
+<td><p>1</p></td>
+<td><p>1</p></td>
+<td><p>1</p></td>
+<td><p>0</p></td>
+<td><p>7.3</p></td>
+<td><p>5,604</p></td>
+<td><p>701</p></td>
+</tr>
+<tr class="row-even"><td><p>3</p></td>
+<td><p>B</p></td>
+<td><p>known</p></td>
+<td><p>2</p></td>
+<td><p>1</p></td>
+<td><p>1</p></td>
+<td><p>1</p></td>
+<td><p>0</p></td>
+<td><p>6.1</p></td>
+<td><p>6,886</p></td>
+<td><p>590</p></td>
+</tr>
+<tr class="row-odd"><td><p>4</p></td>
+<td><p>C</p></td>
+<td><p>unexplained</p></td>
+<td><p>4</p></td>
+<td><p>2</p></td>
+<td><p>2</p></td>
+<td><p>2</p></td>
+<td><p>1</p></td>
+<td><p>13.1</p></td>
+<td><p>34,176</p></td>
+<td><p>2,300</p></td>
+</tr>
+<tr class="row-even"><td><p>5</p></td>
+<td><p>C</p></td>
+<td><p>unexplained</p></td>
+<td><p>3</p></td>
+<td><p>1</p></td>
+<td><p>2</p></td>
+<td><p>1</p></td>
+<td><p>0</p></td>
+<td><p>8.1</p></td>
+<td><p>11,559</p></td>
+<td><p>1,034</p></td>
+</tr>
+<tr class="row-odd"><td><p>6</p></td>
+<td><p>C</p></td>
+<td><p>explained</p></td>
+<td><p>3</p></td>
+<td><p>1</p></td>
+<td><p>1</p></td>
+<td><p>1</p></td>
+<td><p>0</p></td>
+<td><p>6.4</p></td>
+<td><p>8,844</p></td>
+<td><p>712</p></td>
+</tr>
+<tr class="row-even"><td><p>7</p></td>
+<td><p>D</p></td>
+<td><p>explained</p></td>
+<td><p>2</p></td>
+<td><p>1</p></td>
+<td><p>1</p></td>
+<td><p>1</p></td>
+<td><p>0</p></td>
+<td><p>4.9</p></td>
+<td><p>4,868</p></td>
+<td><p>551</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The agent reads its previous decisions in every invocation, although the system prompt does not ask for it.
+The explained and the known anomalies take two or three language model calls and less than ten seconds.
+The unexplained ones take up to five language model calls and up to six knowledge base searches, as the agent repeats the search with different queries and filters
+before concluding that no report accounts for the anomaly.</p>
+<p>The trace of invocation 4, in which the spike on device C is classified as unexplained, is shown below.
+It contains the text written by the language model, and the tool calls, with the inputs chosen by the language model and the outputs returned by the tools.
+The outputs of the tools are truncated to 300 characters, and the final call with which the language model returns its decision is left out.</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">[text] I&#39;ll investigate this anomaly on device C. Let me gather readings, reports, and past decisions in parallel.
+</span><span data-line="2">
+</span><span data-line="3">[tool] get_device_readings({&quot;device_id&quot;: &quot;C&quot;, &quot;start_time&quot;: &quot;2026-12-03 06:30:00&quot;, &quot;end_time&quot;: &quot;2026-12-03 07:10:00&quot;, &quot;interval_minutes&quot;: 1})
+</span><span data-line="4">    -&gt; [{&quot;start_time&quot;: &quot;2026-12-03 06:30:00&quot;, &quot;num_readings&quot;: 1, &quot;observed_min&quot;: 11.97, &quot;observed_mean&quot;: 11.97, &quot;observed_max&quot;: 11.97, &quot;expected_mean&quot;: 13.45, &quot;num_flagged&quot;: 0}, {&quot;start_time&quot;: &quot;2026-12-03 06:31:00&quot;, &quot;num_readings&quot;: 1, &quot;observed_min&quot;: 11.54, &quot;observed_mean&quot;: 11.54, &quot;observed_max&quot;: 11.54, &quot;e...
+</span><span data-line="5">
+</span><span data-line="6">[tool] retrieve_reports({&quot;query&quot;: &quot;anomaly on device C&quot;, &quot;device_ids&quot;: [&quot;C&quot;, &quot;site&quot;]})
+</span><span data-line="7">    -&gt; [{&quot;report_id&quot;: &quot;INS-0001&quot;, &quot;report_type&quot;: &quot;inspection&quot;, &quot;device_id&quot;: &quot;C&quot;, &quot;status&quot;: &quot;planned&quot;, &quot;text&quot;: &quot;Report ID: INS-0001\nType: inspection\nScope: Device C\nStatus: planned\nFiled: 2026-12-02 18:00 UTC\n\nPlanned inspection of device C between 2026-12-03 06:29 UTC and 2026-12-03 07:16 UTC.\n\nThe...
+</span><span data-line="8">
+</span><span data-line="9">[tool] get_decisions({&quot;device_id&quot;: &quot;C&quot;, &quot;start_time&quot;: &quot;2026-11-25 00:00:00&quot;, &quot;end_time&quot;: &quot;2026-12-03 06:55:00&quot;})
+</span><span data-line="10">    -&gt; []
+</span><span data-line="11">
+</span><span data-line="12">[text] The readings show a single-minute spike at 06:54 (48.92 vs expected 23.95) during a planned visual inspection window. Let me check for any incident history on device C and similar past spikes before deciding.
+</span><span data-line="13">
+</span><span data-line="14">[tool] retrieve_reports({&quot;device_ids&quot;: [&quot;C&quot;], &quot;query&quot;: &quot;spike or sensor fault on device C&quot;, &quot;report_types&quot;: [&quot;incident&quot;]})
+</span><span data-line="15">    -&gt; []
+</span><span data-line="16">
+</span><span data-line="17">[tool] get_decisions({&quot;device_id&quot;: &quot;C&quot;, &quot;end_time&quot;: &quot;2026-12-03 06:55:00&quot;, &quot;start_time&quot;: &quot;2026-10-01 00:00:00&quot;})
+</span><span data-line="18">    -&gt; []
+</span><span data-line="19">
+</span><span data-line="20">[tool] get_device_readings({&quot;device_id&quot;: &quot;C&quot;, &quot;end_time&quot;: &quot;2026-12-03 06:54:00&quot;, &quot;interval_minutes&quot;: 5, &quot;start_time&quot;: &quot;2026-12-03 00:00:00&quot;})
+</span><span data-line="21">    -&gt; [{&quot;start_time&quot;: &quot;2026-12-03 00:00:00&quot;, &quot;num_readings&quot;: 5, &quot;observed_min&quot;: 12.81, &quot;observed_mean&quot;: 14.6, &quot;observed_max&quot;: 17.22, &quot;expected_mean&quot;: 15.86, &quot;num_flagged&quot;: 0}, {&quot;start_time&quot;: &quot;2026-12-03 00:05:00&quot;, &quot;num_readings&quot;: 5, &quot;observed_min&quot;: 10.02, &quot;observed_mean&quot;: 11.23, &quot;observed_max&quot;: 12.38, &quot;ex...
+</span><span data-line="22">
+</span><span data-line="23">[text] The evidence is clear. Let me summarize my findings:
+</span><span data-line="24">
+</span><span data-line="25">- **Readings**: Device C was normal all night (00:00–06:53). At 06:54, a single reading spiked to 48.92 against an expected 23.95 (error 24.97, threshold 9.03). No prior flagged readings exist.
+</span><span data-line="26">- **Reports**: The only device-C report is INS-0001, a *visual-only* inspection planned for 06:29–07:16 on 2026-12-03 — the device stays in operation and no settings are changed. It does not account for a sudden doubling of the reading (readings were normal for the first 24 minutes of the inspection window). The site notice (NOT-0001) concerns a switch-off at 15:32, hours later, and is irrelevant.
+</span><span data-line="27">- **History**: No incident reports and no past triage decisions exist for device C, so this is not a known recurring problem and no notification has been sent yet.
+</span><span data-line="28">
+</span><span data-line="29">The inspection does not explain this spike, so the anomaly is unexplained and the engineers must be notified.
+</span><span data-line="30">
+</span><span data-line="31">[tool] send_notification({&quot;subject&quot;: &quot;Unexplained anomaly on device C at 2026-12-03 06:54 UTC&quot;, &quot;message&quot;: &quot;Device C showed a single-reading spike at 2026-12-03 06:54 UTC: observed 48.92 vs expected 23.95 (max absolute error 24.97, device threshold 9.03). Readings were normal all night until this spike. A visual-only inspection (INS-0001, 06:29-07:16 UTC) was in progress, but it involves no operational changes and does not account for the spike. No open incident or prior decisions exist for device C. Please investigate.&quot;})
+</span><span data-line="32">    -&gt; {&quot;message_id&quot;: &quot;e1420708-fc59-5544-b2c1-64929ae0d0df&quot;}
+</span></pre></div>
+</div>
+<p>The agent starts with three tool calls in parallel: it retrieves the readings around the spike, the reports on device C and on the site, and its previous decisions on the device.
+The search returns the inspection report, and there are no previous decisions.
+The agent then searches for incident reports on device C, looks for previous decisions over a longer period, and retrieves the readings of the device since midnight,
+none of which shows an earlier problem.
+As the inspection is visual only and does not account for the spike, the agent concludes that the anomaly is unexplained and notifies the engineers.</p>
+</section>
+</section>
+<section id="conclusion">
+<h2>5. Conclusion<a class="headerlink" href="#conclusion" title="Link to this heading">¶</a></h2>
+<p>This post showed how to build an agent on Amazon Bedrock AgentCore that triages the anomalies flagged by a time series anomaly detection model.
+The anomaly detection job reconstructs the readings of the devices with the MOMENT model deployed on Amazon SageMaker in <a class="reference external" href="https://flaviagiammarino.com/blog/sagemaker-moment-anomaly-detection.html">this post</a>,
+flags the readings whose reconstruction error exceeds a threshold, and merges the consecutive flagged readings into anomalies.
+The agent investigates each anomaly with tools that query the readings, search the reports filed by the engineers and return its previous decisions.
+It then classifies the anomaly as explained, known or unexplained, and notifies the engineers only about the unexplained anomalies.</p>
+<p>The language model is used only for the triage.
+The detection is left to the anomaly detection model and to the thresholds, so the agent is invoked only when there is an anomaly to triage.
+The agent has no memory of its previous invocations: its decisions are saved to a DynamoDB table, from which it reads them back with a tool,
+and each decision can be traced back to the language model calls and the tool calls that led to it.</p>
+<p>The approach has four main practical limitations:</p>
+<ul class="simple">
+<li><p>An unexplained anomaly has no natural stopping point. The agent cannot confirm that no report exists, so the language model decides when it has searched enough, and it can make many tool calls before concluding that the anomaly is unexplained.</p></li>
+<li><p>A report can hide a real fault. If a fault occurs while a device is under maintenance, the agent finds a report that accounts for the anomaly and classifies it as explained.</p></li>
+<li><p>The reports are assumed to be short, so that each report is retrieved as a whole. Longer reports would need to be split into chunks, and the agent would then decide
+on the passages returned by the search, which may not include the part of a report that matters.</p></li>
+<li><p>Each anomaly is triaged on its own. When the same event affects several devices, the agent is invoked once for each device and repeats the same investigation each time.
+For an unexplained event, the engineers also receive one notification for each device, instead of a single notification for the event.</p></li>
+</ul>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><!--<div class="navigation flex print:hidden"></div>--></div>
+    </div>
+  </main>
+
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>Copyright © 2026, Flavia Giammarino.</p>
+  
+  <p class="foot-legal">Registered Office: Via Mattatoio Vecchio 25, 65010 Spoltore (PE), Italy</p>
+  <p class="foot-legal">P.IVA: 02323970687 | REA: PE-427999</p>
+</div>
+      <div class="sy-foot-socials">
+<a href="mailto:flavia@flaviagiammarino.com" aria-label="Email">
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="1 1 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-mail-icon lucide-mail"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+</a>
+<a href="https://github.com/flaviagiammarino" aria-label="GitHub">
+  <iconify-icon icon="simple-icons:github"></iconify-icon>
+</a>
+<a href="https://www.linkedin.com/in/flaviagiammarino" aria-label="LinkedIn">
+  <iconify-icon icon="simple-icons:linkedin"></iconify-icon>
+</a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=73411916"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/custom.js?v=240127c8"></script></body>
+</html>

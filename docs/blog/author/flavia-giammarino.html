@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=eae98e7d" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=5fa9a5fa" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -71,6 +71,10 @@ data-aria-dark="Switch to auto color mode">
   <ul>
      
     <li>
+      <a href="../category/agentic-ai.html">Agentic AI (1)</a>
+    </li>
+      
+    <li>
       <a href="../category/foundation-models.html">Foundation Models (1)</a>
     </li>
      
@@ -83,6 +87,10 @@ data-aria-dark="Switch to auto color mode">
   </h3>
   <ul class="ablog-cloud">
      
+    <li class="ablog-cloud ablog-cloud-3">
+      <a href="../tag/amazon-bedrock-agentcore.html">Amazon Bedrock AgentCore</a>
+    </li>
+      
     <li class="ablog-cloud ablog-cloud-3">
       <a href="../tag/amazon-sagemaker.html">Amazon SageMaker</a>
     </li>
@@ -97,7 +105,7 @@ data-aria-dark="Switch to auto color mode">
   <ul>
      
     <li>
-      <a href="../2026.html">2026 (1)</a>
+      <a href="../2026.html">2026 (2)</a>
     </li>
      
   </ul>
@@ -115,6 +123,10 @@ data-aria-dark="Switch to auto color mode">
                     Posts by Flavia Giammarino
                 </h3>
                 <ul>
+                
+                    <li>
+                    <a class="reference internal" href="../agentcore-time-series-anomaly-triage.html" data-section="agentcore-time-series-anomaly-triage">Triaging time series anomalies with an agent on Amazon Bedrock AgentCore</a>
+                    </li>
                 
                     <li>
                     <a class="reference internal" href="../sagemaker-moment-anomaly-detection.html" data-section="sagemaker-moment-anomaly-detection">Zero-shot time series anomaly detection with the MOMENT foundation model on Amazon SageMaker</a>
@@ -139,6 +151,43 @@ data-aria-dark="Switch to auto color mode">
             </span>
            </h1>
             
+                <section id="agentcore-time-series-anomaly-triage">
+                <h2 class="sub-heading">
+                  <a href="../agentcore-time-series-anomaly-triage.html
+        ">Triaging time series anomalies with an agent on Amazon Bedrock AgentCore</a>
+                </h2>
+                    <div class="blog-info-container">
+                        <div class="blog-info">
+                            <div class="post-meta">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-icon lucide-calendar"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+                                <div class="post-info">
+                                    12 December 2026
+                                </div>
+                            </div>
+                            <div class="post-meta">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bookmark-icon lucide-bookmark"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+                                <div class="post-info">
+                                    Agentic AI
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="blog-info">
+                            <div class="post-meta">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-tags-icon lucide-tags"><path d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z"/><path d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193"/><circle cx="10.5" cy="6.5" r=".5" fill="currentColor"/></svg>
+                                <div class="post-info">
+                                    
+                                        
+                                            <span>Amazon Bedrock AgentCore</span>
+                                     
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <img src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/agentcore-time-series-anomaly-triage-architecture.png" alt="Architecture diagram of a scheduled anomaly detection job that stores readings in Amazon Timestream for InfluxDB, reconstructs them with a real-time model endpoint on Amazon SageMaker and reads anomaly thresholds from Amazon DynamoDB, and of a Strands agent on Amazon Bedrock AgentCore Runtime that queries the readings, retrieves reports from an Amazon Bedrock knowledge base backed by Amazon S3 and S3 Vectors, reads and saves its decisions in Amazon DynamoDB, and notifies the engineers through Amazon SNS." class="post-image">
+                    <hr>
+              </section>
+              
                 <section id="sagemaker-moment-anomaly-detection">
                 <h2 class="sub-heading">
                   <a href="../sagemaker-moment-anomaly-detection.html

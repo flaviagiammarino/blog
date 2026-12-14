@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=eae98e7d" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=5fa9a5fa" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -112,6 +112,61 @@ data-aria-dark="Switch to auto color mode">
         </div>
 
         <div class="sd-row sd-row-cols-1 sd-row-cols-md-3 sd-g-3 sd-g-md-3 docutils">
+        
+            <div class="sd-col sd-d-flex-row docutils">
+                <div class="post-card">
+                <div class="sd-card sd-sphinx-override sd-w-100 card docutils">
+                    <div class="sd-card-body docutils">
+
+                        <img src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/agentcore-time-series-anomaly-triage-architecture.png" alt="Architecture diagram of a scheduled anomaly detection job that stores readings in Amazon Timestream for InfluxDB, reconstructs them with a real-time model endpoint on Amazon SageMaker and reads anomaly thresholds from Amazon DynamoDB, and of a Strands agent on Amazon Bedrock AgentCore Runtime that queries the readings, retrieves reports from an Amazon Bedrock knowledge base backed by Amazon S3 and S3 Vectors, reads and saves its decisions in Amazon DynamoDB, and notifies the engineers through Amazon SNS." class="post-card-image">
+
+                        <p class="post-card-title">
+                            Triaging time series anomalies with an agent on Amazon Bedrock AgentCore
+                        </p>
+
+                        <div class="post-meta">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-icon lucide-calendar"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+                            <div class="post-info">
+                                12 December 2026
+                            </div>
+                        </div>
+
+                        <div class="post-meta">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bookmark-icon lucide-bookmark"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+                            <div class="post-info">
+                                Agentic AI
+                            </div>
+                        </div>
+
+                        <div class="post-card-excerpt">
+                        
+                            <p>Time series anomaly detection models identify the observations that do not follow the normal pattern of the data,
+but they do not explain what caused them.
+In large-scale deployments, the number of alerts can exceed what the engineers can realistically review.
+Some of these alerts are unnecessary, as the engineers already know about the anomaly,
+for instance because it was caused by planned maintenance on a device, or by a fault for which an incident has already been opened.
+An agent can review the anomalies before the engineers are alerted, and notify them only about the anomalies that need to be investigated.</p>
+                        
+                            <p>This post shows how to build an agent on Amazon Bedrock AgentCore for triaging the anomalies flagged by a time series anomaly detection model.
+The anomalies are detected by the MOMENT time series foundation model,
+which is deployed on Amazon SageMaker as outlined in this post.
+The agent uses Amazon Ergo as its language model, and is given tools for querying the readings of the devices in Amazon Timestream for InfluxDB,
+for searching the reports filed by the engineers in an Amazon Bedrock knowledge base, and for notifying the engineers through Amazon SNS about the anomalies that require their attention.</p>
+                        
+                            <p>The rest of this post is organized as follows.
+Section 2 describes the solution, which consists of the anomaly detection job and the anomaly triage agent.
+Section 3 walks through the code of the agent, including its tools, system prompt, structured output and entrypoint.
+Section 4 replays the solution on synthetic time series and engineer reports, and presents the decisions and the traces of the agent.
+Section 5 summarizes the approach and discusses its practical limitations.</p>
+                        
+                        </div>
+
+                        <a href="blog/agentcore-time-series-anomaly-triage.html" class="post-card-more">Read full post →</a>
+
+                    </div>
+                </div>
+                </div>
+            </div>
         
             <div class="sd-col sd-d-flex-row docutils">
                 <div class="post-card">
