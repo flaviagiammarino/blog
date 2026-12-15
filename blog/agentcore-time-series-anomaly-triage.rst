@@ -121,9 +121,7 @@ It is given four tools, and it decides which tools to call, with which inputs an
    As an ongoing anomaly is sent to the agent multiple times, the agent needs to verify whether an anomaly was already triaged,
    and whether the engineers were notified about it.
 
-4. **Notification tool.** This tool sends a message written by the language model to the engineers, through Amazon SNS.
-   The tool keeps a record of the messages that it sends, so that whether the engineers were notified is saved with the decision
-   without relying on the language model to report it.
+4. **Notification tool.** This tool sends a message written by the language model to the engineers, through Amazon SNS. The tool keeps a record of the messages that it sends. The decision saved to the DynamoDB table uses this record to state whether the engineers were notified, and does not rely on the language model to report it.
 
 The workflow of the agent is shown in `Figure 2 <#figure-2>`_.
 

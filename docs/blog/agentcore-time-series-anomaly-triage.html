@@ -261,9 +261,7 @@ such as the device that a report refers to, its type, its status and the time at
 <li><p><strong>Decision lookup tool.</strong> This tool returns the previous decisions of the agent, which are read from the DynamoDB table.
 As an ongoing anomaly is sent to the agent multiple times, the agent needs to verify whether an anomaly was already triaged,
 and whether the engineers were notified about it.</p></li>
-<li><p><strong>Notification tool.</strong> This tool sends a message written by the language model to the engineers, through Amazon SNS.
-The tool keeps a record of the messages that it sends, so that whether the engineers were notified is saved with the decision
-without relying on the language model to report it.</p></li>
+<li><p><strong>Notification tool.</strong> This tool sends a message written by the language model to the engineers, through Amazon SNS. The tool keeps a record of the messages that it sends. The decision saved to the DynamoDB table uses this record to state whether the engineers were notified, and does not rely on the language model to report it.</p></li>
 </ol>
 <p>The workflow of the agent is shown in <a class="reference external" href="#figure-2">Figure 2</a>.</p>
 <div id="figure-2" class="figure-block">
