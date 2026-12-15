@@ -718,9 +718,9 @@ The results are not an evaluation of the agent’s accuracy, which would require
 <h3>4.1 Data<a class="headerlink" href="#data" title="Link to this heading">¶</a></h3>
 <p>The dataset contains the readings of four devices, A, B, C and D, with one reading per minute.
 Each device has 4,096 readings, from 2026-12-01 00:00 UTC to 2026-12-03 20:15 UTC.
-The dataset is split at a deployment time <code class="docutils literal notranslate"><span class="pre">T</span></code>, which is set to 2026-12-01 17:04 UTC.
-The 1,024 readings of each device before <code class="docutils literal notranslate"><span class="pre">T</span></code> contain no anomalies, and are used for calibrating the thresholds.
-The readings from <code class="docutils literal notranslate"><span class="pre">T</span></code> onwards contain six anomalies, and are used for running the anomaly detection job, which invokes the agent.</p>
+The dataset is split at a deployment time <em>T</em>, which is set to 2026-12-01 17:04 UTC.
+The 1,024 readings of each device before <em>T</em> contain no anomalies, and are used for calibrating the thresholds.
+The readings from <em>T</em> onwards contain six anomalies, and are used for running the anomaly detection job, which invokes the agent.</p>
 <div id="figure-3" class="figure-block">
 
 <img
@@ -801,7 +801,7 @@ and a site notice about devices C and D (NOT-0001).</p>
 </section>
 <section id="agent-decisions">
 <h3>4.2 Agent decisions<a class="headerlink" href="#agent-decisions" title="Link to this heading">¶</a></h3>
-<p>The data from <code class="docutils literal notranslate"><span class="pre">T</span></code> onwards are replayed as if they were arriving in real time, with one run of the anomaly detection job every five minutes.
+<p>The data from <em>T</em> onwards are replayed as if they were arriving in real time, with one run of the anomaly detection job every five minutes.
 Before each run, the readings received since the previous run are written to the database, and the reports filed since the previous run are added to the knowledge base,
 so that the agent sees only the data that were available at that time.
 This is done only for the demonstration: in practice, the readings and the reports arrive independently of the anomaly detection job.</p>

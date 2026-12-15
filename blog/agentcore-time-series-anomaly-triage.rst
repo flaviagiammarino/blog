@@ -601,9 +601,9 @@ The results are not an evaluation of the agent's accuracy, which would require a
 
 The dataset contains the readings of four devices, A, B, C and D, with one reading per minute.
 Each device has 4,096 readings, from 2026-12-01 00:00 UTC to 2026-12-03 20:15 UTC.
-The dataset is split at a deployment time ``T``, which is set to 2026-12-01 17:04 UTC.
-The 1,024 readings of each device before ``T`` contain no anomalies, and are used for calibrating the thresholds.
-The readings from ``T`` onwards contain six anomalies, and are used for running the anomaly detection job, which invokes the agent.
+The dataset is split at a deployment time *T*, which is set to 2026-12-01 17:04 UTC.
+The 1,024 readings of each device before *T* contain no anomalies, and are used for calibrating the thresholds.
+The readings from *T* onwards contain six anomalies, and are used for running the anomaly detection job, which invokes the agent.
 
 .. raw:: html
 
@@ -694,7 +694,7 @@ and a site notice about devices C and D (NOT-0001).
 4.2 Agent decisions
 ===============================================================================================================
 
-The data from ``T`` onwards are replayed as if they were arriving in real time, with one run of the anomaly detection job every five minutes.
+The data from *T* onwards are replayed as if they were arriving in real time, with one run of the anomaly detection job every five minutes.
 Before each run, the readings received since the previous run are written to the database, and the reports filed since the previous run are added to the knowledge base,
 so that the agent sees only the data that were available at that time.
 This is done only for the demonstration: in practice, the readings and the reports arrive independently of the anomaly detection job.
