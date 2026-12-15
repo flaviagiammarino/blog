@@ -498,11 +498,7 @@ It does not say how to investigate an anomaly, which is left to the language mod
 ===============================================================================================================
 
 The agent returns its decision as structured output.
-The language model is required to end each invocation by filling in a ``Decision`` object, which contains the decision, which can only be one of three values
-(explained, known or unexplained), the reports that account for the anomaly, and the reason for the decision.
-The object contains only what the language model decides.
-The device and the times of the anomaly are taken from the input of the agent, and whether the engineers were notified is taken from the record kept by the notification tool,
-so neither is reported by the language model.
+The language model is required to end each invocation by filling in a ``Decision`` object, which contains the decision (explained, known or unexplained), the reports that account for the anomaly, and the reason for the decision.
 
 .. code:: python
 
@@ -527,10 +523,9 @@ so neither is reported by the language model.
 3.4 Entrypoint
 ===============================================================================================================
 
-The entrypoint is the function that AgentCore Runtime runs when the agent is invoked.
-The entrypoint creates a new agent with the four tools and the system prompt, builds the prompt from the detection time and the anomaly that it receives from the anomaly detection job, and runs the agent.
-It then combines the output of the language model with the device and the times of the anomaly, and with the record of the notifications sent during the invocation,
-and saves the decision to the DynamoDB table.
+The entrypoint creates a new agent with the language model, the four tools and the system prompt.
+It builds the prompt from the detection time and the anomaly received from the anomaly detection job, and runs the agent.
+The output of the language model is then combined with the device and the times of the anomaly, and with the record of the notifications sent during the invocation, and the resulting decision is saved to the DynamoDB table.
 
 .. code:: python
 
