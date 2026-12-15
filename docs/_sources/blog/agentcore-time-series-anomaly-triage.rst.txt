@@ -64,7 +64,6 @@ It is small for a normal reading, but it is never exactly zero, as the model doe
 Each device has its own threshold, which is calibrated in advance as a multiple of the median absolute deviation of the reconstruction errors on a period without anomalies, and is stored in Amazon DynamoDB.
 
 As an anomalous event can affect several consecutive readings, the anomaly detection job merges the consecutive flagged readings of each device into segments, each of which is one anomaly, so that the agent triages the event once, and not once for each reading.
-
 The workflow of the anomaly detection job is shown in `Figure 1 <#figure-1>`_.
 
 .. raw:: html
