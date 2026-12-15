@@ -711,33 +711,93 @@ The output of the language model is then combined with the device and the times 
 </section>
 <section id="demonstration">
 <h2>4. Demonstration<a class="headerlink" href="#demonstration" title="Link to this heading">¶</a></h2>
-<p>This section presents the results obtained by running the solution on the synthetic dataset of readings and reports provided in the <a class="reference external" href="https://github.com/flaviagiammarino/agentcore-time-series-anomaly-triage">GitHub repository</a>.
+<p>This section presents the results obtained by running the solution on the synthetic dataset of device readings and reports provided in the <a class="reference external" href="https://github.com/flaviagiammarino/agentcore-time-series-anomaly-triage">GitHub repository</a>.
 The dataset is used for illustration only, to show how the agent investigates the anomalies and reaches its decisions.
 The results are not an evaluation of the agent’s accuracy, which would require a larger set of anomalies and reports with known outcomes.</p>
 <section id="data">
 <h3>4.1 Data<a class="headerlink" href="#data" title="Link to this heading">¶</a></h3>
 <p>The dataset contains the readings of four devices, A, B, C and D, with one reading per minute.
-Each device has 4,096 readings, from 2026-12-01 00:00 UTC to 2026-12-03 20:15 UTC.</p>
-<p>The dataset also contains four reports filed by the engineers over the same period.
+Each device has 4,096 readings, from 2026-12-01 00:00 UTC to 2026-12-03 20:15 UTC.
+The dataset is split at a deployment time <code class="docutils literal notranslate"><span class="pre">T</span></code>, which is set to 2026-12-01 17:04 UTC.
+The 1,024 readings of each device before <code class="docutils literal notranslate"><span class="pre">T</span></code> contain no anomalies, and are used for calibrating the thresholds.
+The readings from <code class="docutils literal notranslate"><span class="pre">T</span></code> onwards contain six anomalies, and are used for running the anomaly detection job, which invokes the agent.</p>
+<div id="figure-3" class="figure-block">
+
+<img
+    src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/time-series.png"
+    class="figure-image"
+    alt="Time series plots of the readings of devices A, B, C and D from December 1 to December 3, with a dashed vertical line at the deployment time, December 1 at 17:04 UTC, and arrows at the six anomalies: zero readings on device A on December 2 at 05:56 UTC, spikes on device B on December 1 at 19:40 UTC and on December 2 at 22:52 UTC, a spike on device C on December 3 at 06:54 UTC, and zero readings on devices C and D on December 3 at 15:32 UTC."
+>
+
+<p>
+<span class="figure-label">Figure 3:</span>
+<span>Readings of the four devices. The dashed vertical line marks the deployment time, and the arrows mark the first anomalous reading of each anomaly.</span>
+</p>
+
+</div><p>The dataset also contains four reports filed by the engineers over the same period.
 The reports are short text files describing the work planned on the devices and the faults that are being investigated:
 a maintenance report on device A (MNT-0001), an incident report on device B (INC-0001), an inspection report on device C (INS-0001)
-and a site notice about devices C and D (NOT-0001).
-The maintenance report on device A is shown below.</p>
+and a site notice about devices C and D (NOT-0001).</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">Report ID: MNT-0001
 </span><span data-line="2">Type: maintenance
 </span><span data-line="3">Scope: Device A
 </span><span data-line="4">Status: planned
 </span><span data-line="5">Filed: 2026-12-01 10:00 UTC
 </span><span data-line="6">
-</span><span data-line="7">Planned maintenance on device A between 2026-12-02 05:52 UTC and 2026-12-02 06:05 UTC.
-</span><span data-line="8">
-</span><span data-line="9">The work requires the device to be switched off. Device A will be switched off at
-</span><span data-line="10">2026-12-02 05:56 UTC and switched back on at 2026-12-02 05:59 UTC.
+</span><span data-line="7">Planned maintenance on device A between 2026-12-02 05:52 UTC
+</span><span data-line="8">and 2026-12-02 06:05 UTC.
+</span><span data-line="9">
+</span><span data-line="10">The work requires the device to be switched off.
+</span><span data-line="11">
+</span><span data-line="12">Device A will be switched off at 2026-12-02 05:56 UTC and
+</span><span data-line="13">switched back on at 2026-12-02 05:59 UTC.
 </span></pre></div>
 </div>
-<p>The dataset is split at a deployment time <code class="docutils literal notranslate"><span class="pre">T</span></code>, which is set to 2026-12-01 17:04 UTC.
-The 1,024 readings of each device before <code class="docutils literal notranslate"><span class="pre">T</span></code> contain no anomalies, and are used for calibrating the thresholds.
-The readings from <code class="docutils literal notranslate"><span class="pre">T</span></code> onwards contain six anomalies, and are used for running the anomaly detection job, which invokes the agent.</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">Report ID: INC-0001
+</span><span data-line="2">Type: incident
+</span><span data-line="3">Scope: Device B
+</span><span data-line="4">Status: open
+</span><span data-line="5">Filed: 2026-12-01 20:35 UTC
+</span><span data-line="6">
+</span><span data-line="7">Incident opened on 2026-12-01 20:35 UTC for a fault on
+</span><span data-line="8">device B, which was first observed at 2026-12-01 19:40 UTC.
+</span><span data-line="9">
+</span><span data-line="10">No work was in progress on the device at the time.
+</span><span data-line="11">
+</span><span data-line="12">The cause of the fault has not been identified and the
+</span><span data-line="13">fault has not been repaired.
+</span><span data-line="14">
+</span><span data-line="15">Device B stays in operation in the meantime.
+</span></pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">Report ID: INS-0001
+</span><span data-line="2">Type: inspection
+</span><span data-line="3">Scope: Device C
+</span><span data-line="4">Status: planned
+</span><span data-line="5">Filed: 2026-12-02 18:00 UTC
+</span><span data-line="6">
+</span><span data-line="7">Planned inspection of device C between 2026-12-03 06:29 UTC
+</span><span data-line="8">and 2026-12-03 07:16 UTC.
+</span><span data-line="9">
+</span><span data-line="10">The inspection is visual only.
+</span><span data-line="11">
+</span><span data-line="12">Device C stays in operation throughout the inspection
+</span><span data-line="13">and no settings are changed.
+</span></pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">Report ID: NOT-0001
+</span><span data-line="2">Type: notice
+</span><span data-line="3">Scope: Site
+</span><span data-line="4">Status: planned
+</span><span data-line="5">Filed: 2026-12-02 16:00 UTC
+</span><span data-line="6">
+</span><span data-line="7">Devices C and D will be switched off at 2026-12-03 15:32 UTC
+</span><span data-line="8">and switched back on at 2026-12-03 15:35 UTC because of work
+</span><span data-line="9">on the site.
+</span><span data-line="10">
+</span><span data-line="11">The other devices are not affected.
+</span></pre></div>
+</div>
 </section>
 <section id="agent-decisions">
 <h3>4.2 Agent decisions<a class="headerlink" href="#agent-decisions" title="Link to this heading">¶</a></h3>
@@ -831,7 +891,7 @@ as the last of these runs has two anomalies, which are triaged in separate invoc
 <p><strong>Invocation 1 (Dec 1, 19:45 UTC): first spike on device B</strong></p>
 <p>No report mentions device B when the spike is detected, so the agent classifies it as unexplained and notifies the engineers.
 The email that the engineers receive is shown below the decision.</p>
-<div id="figure-3" class="figure-block">
+<div id="figure-4" class="figure-block">
 
 <img
     src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-B-20261201-1945.png"
@@ -840,7 +900,7 @@ The email that the engineers receive is shown below the decision.</p>
 >
 
 <p>
-<span class="figure-label">Figure 3:</span>
+<span class="figure-label">Figure 4:</span>
 <span>Observed and expected readings of device B around the anomaly detected on December 1 at 19:45 UTC, which the agent classified as unexplained.</span>
 </p>
 
@@ -881,7 +941,7 @@ The email that the engineers receive is shown below the decision.</p>
 </div><p><strong>Invocation 2 (Dec 2, 06:00 UTC): zero readings on device A</strong></p>
 <p>The zero readings fall within the period in which the maintenance report says that the device is switched off,
 so the agent classifies the anomaly as explained and does not notify the engineers.</p>
-<div id="figure-4" class="figure-block">
+<div id="figure-5" class="figure-block">
 
 <img
     src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-A-20261202-0600.png"
@@ -890,7 +950,7 @@ so the agent classifies the anomaly as explained and does not notify the enginee
 >
 
 <p>
-<span class="figure-label">Figure 4:</span>
+<span class="figure-label">Figure 5:</span>
 <span>Observed and expected readings of device A around the anomaly detected on December 2 at 06:00 UTC, which the agent classified as explained.</span>
 </p>
 
@@ -905,7 +965,7 @@ so the agent classifies the anomaly as explained and does not notify the enginee
 </div><p><strong>Invocation 3 (Dec 2, 22:55 UTC): second spike on device B</strong></p>
 <p>The spike is detected after the incident report has been filed.
 The agent finds the open incident and its own decision on the first spike, and classifies the new spike as a recurrence of the same fault, so no notification is sent.</p>
-<div id="figure-5" class="figure-block">
+<div id="figure-6" class="figure-block">
 
 <img
     src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-B-20261202-2255.png"
@@ -914,7 +974,7 @@ The agent finds the open incident and its own decision on the first spike, and c
 >
 
 <p>
-<span class="figure-label">Figure 5:</span>
+<span class="figure-label">Figure 6:</span>
 <span>Observed and expected readings of device B around the anomaly detected on December 2 at 22:55 UTC, which the agent classified as known.</span>
 </p>
 
@@ -930,7 +990,7 @@ The agent finds the open incident and its own decision on the first spike, and c
 <p>The spike is first detected when only one of its readings has been received.
 The inspection report covers this period, but the inspection is visual only, so the agent does not accept it as an explanation and notifies the engineers.
 The email that the engineers receive is shown below the decision.</p>
-<div id="figure-6" class="figure-block">
+<div id="figure-7" class="figure-block">
 
 <img
     src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-C-20261203-0655.png"
@@ -939,7 +999,7 @@ The email that the engineers receive is shown below the decision.</p>
 >
 
 <p>
-<span class="figure-label">Figure 6:</span>
+<span class="figure-label">Figure 7:</span>
 <span>Observed and expected readings of device C around the anomaly detected on December 3 at 06:55 UTC, which the agent classified as unexplained.</span>
 </p>
 
@@ -974,7 +1034,7 @@ The email that the engineers receive is shown below the decision.</p>
 </div><p><strong>Invocation 5 (Dec 3, 07:00 UTC): spike on device C, second detection</strong></p>
 <p>Five minutes later, the same anomaly is sent to the agent again, as one more of its readings has been flagged since the previous run.
 The agent finds its previous decision and does not notify the engineers a second time.</p>
-<div id="figure-7" class="figure-block">
+<div id="figure-8" class="figure-block">
 
 <img
     src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-C-20261203-0700.png"
@@ -983,7 +1043,7 @@ The agent finds its previous decision and does not notify the engineers a second
 >
 
 <p>
-<span class="figure-label">Figure 7:</span>
+<span class="figure-label">Figure 8:</span>
 <span>Observed and expected readings of device C around the anomaly detected on December 3 at 07:00 UTC, which the agent classified as unexplained.</span>
 </p>
 
@@ -1000,7 +1060,7 @@ The agent finds its previous decision and does not notify the engineers a second
 The zero readings of device C fall within the period in which the site notice says that the two devices are switched off,
 so the agent classifies the anomaly as explained and does not notify the engineers.
 The last reading available at the detection time is the one at 15:34 UTC, so the end of the switch-off given in the reason is taken from the site notice, and not from the readings.</p>
-<div id="figure-8" class="figure-block">
+<div id="figure-9" class="figure-block">
 
 <img
     src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-C-20261203-1535.png"
@@ -1009,7 +1069,7 @@ The last reading available at the detection time is the one at 15:34 UTC, so the
 >
 
 <p>
-<span class="figure-label">Figure 8:</span>
+<span class="figure-label">Figure 9:</span>
 <span>Observed and expected readings of device C around the anomaly detected on December 3 at 15:35 UTC, which the agent classified as explained.</span>
 </p>
 
@@ -1023,7 +1083,7 @@ The last reading available at the detection time is the one at 15:34 UTC, so the
 
 </div><p><strong>Invocation 7 (Dec 3, 15:35 UTC): zero readings on device D</strong></p>
 <p>The agent reaches the same decision on device D, on the basis of the same site notice.</p>
-<div id="figure-9" class="figure-block">
+<div id="figure-10" class="figure-block">
 
 <img
     src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-D-20261203-1535.png"
@@ -1032,7 +1092,7 @@ The last reading available at the detection time is the one at 15:34 UTC, so the
 >
 
 <p>
-<span class="figure-label">Figure 9:</span>
+<span class="figure-label">Figure 10:</span>
 <span>Observed and expected readings of device D around the anomaly detected on December 3 at 15:35 UTC, which the agent classified as explained.</span>
 </p>
 
@@ -1221,18 +1281,14 @@ As the inspection is visual only and does not account for the spike, the agent c
 <p>This post showed how to build an agent on Amazon Bedrock AgentCore that triages the anomalies flagged by a time series anomaly detection model.
 The anomaly detection job reconstructs the readings of the devices with the MOMENT model deployed on Amazon SageMaker in <a class="reference external" href="https://flaviagiammarino.com/blog/sagemaker-moment-anomaly-detection.html">this post</a>,
 flags the readings whose reconstruction error exceeds a threshold, and merges the consecutive flagged readings into anomalies.
-The agent investigates each anomaly with tools that query the readings, search the reports filed by the engineers and return its previous decisions.
-It then classifies the anomaly as explained, known or unexplained, and notifies the engineers only about the unexplained anomalies.</p>
-<p>The language model is used only for the triage.
-The detection is left to the anomaly detection model and to the thresholds, so the agent is invoked only when there is an anomaly to triage.
-The agent has no memory of its previous invocations: its decisions are saved to a DynamoDB table, from which it reads them back with a tool,
-and each decision can be traced back to the language model calls and the tool calls that led to it.</p>
+The agent investigates each anomaly with tools that query the readings in Amazon Timestream for InfluxDB, search the reports filed by the engineers in an Amazon Bedrock knowledge base, and look up its previous decisions logged in an Amazon DynamoDB table.
+The language model, Amazon Ergo, decides which tools to call, with which inputs and in which order.
+When it has enough information to make a decision, the agent classifies the anomaly as explained, known or unexplained, and notifies the engineers about the unexplained anomalies through Amazon SNS.</p>
 <p>The approach has four main practical limitations:</p>
 <ul class="simple">
 <li><p>An unexplained anomaly has no natural stopping point. The agent cannot confirm that no report exists, so the language model decides when it has searched enough, and it can make many tool calls before concluding that the anomaly is unexplained.</p></li>
 <li><p>A report can hide a real fault. If a fault occurs while a device is under maintenance, the agent finds a report that accounts for the anomaly and classifies it as explained.</p></li>
-<li><p>The reports are assumed to be short, so that each report is retrieved as a whole. Longer reports would need to be split into chunks, and the agent would then decide
-on the passages returned by the search, which may not include the part of a report that matters.</p></li>
+<li><p>The reports are assumed to be short, so that each report is retrieved as a whole. Longer reports would need to be split into chunks, and the agent would then decide on the passages returned by the search, which may not include the part of a report that matters.</p></li>
 <li><p>Each anomaly is triaged on its own. When the same event affects several devices, the agent is invoked once for each device and repeats the same investigation each time.
 For an unexplained event, the engineers also receive one notification for each device, instead of a single notification for the event.</p></li>
 </ul>
