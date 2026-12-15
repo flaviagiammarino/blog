@@ -461,7 +461,7 @@ The tool also adds the ID of each message that it sends to a list, which the ent
 3.2 System prompt
 ===============================================================================================================
 
-The system prompt describes the task of the agent, the input that it receives from the anomaly detection job, which is one anomaly for each invocation, and the three possible decisions.
+The system prompt describes the task of the agent, the input that it receives from the anomaly detection job, and the three possible decisions.
 It does not say how to investigate an anomaly, which is left to the language model.
 
 .. code:: python
