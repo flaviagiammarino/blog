@@ -33,7 +33,7 @@ for instance because it was caused by planned maintenance on a device, or by a f
 An agent can review the anomalies before the engineers are alerted, and notify them only about the anomalies that need to be investigated.
 
 This post shows how to build an agent on Amazon Bedrock AgentCore for triaging the anomalies flagged by a time series anomaly detection model.
-The anomalies are detected by the MOMENT time series foundation model,
+The anomalies are detected by the MOMENT model,
 which is deployed on Amazon SageMaker as outlined in `this post <https://flaviagiammarino.com/blog/sagemaker-moment-anomaly-detection.html>`__.
 The agent uses Amazon Ergo as its language model, and is given tools for querying the readings of the devices in Amazon Timestream for InfluxDB,
 for searching the reports filed by the engineers in an Amazon Bedrock knowledge base, and for notifying the engineers through Amazon SNS about the anomalies that require their attention.
