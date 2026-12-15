@@ -94,7 +94,7 @@ The agent does not perform root cause analysis, as it does not try to establish 
 
 The agent classifies the anomaly as explained, if a report describes work or an event that accounts for the anomaly,
 as known, if the anomaly is a recurrence of a problem for which an incident is still open, and as unexplained in all other cases.
-It notifies the engineers only if the anomaly is unexplained, and only once for each anomaly.
+It notifies the engineers only if the anomaly is unexplained.
 
 At the end of each invocation, the decision is saved to a DynamoDB table, together with the reason given by the agent, the reports that account for the anomaly,
 and whether the engineers were notified.
