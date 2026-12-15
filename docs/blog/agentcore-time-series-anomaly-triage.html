@@ -215,8 +215,8 @@ The model is pre-trained on a large collection of time series datasets and can b
 The reconstruction error is the difference between the reading and its reconstruction.
 It is small for a normal reading, but it is never exactly zero, as the model does not reproduce the noise in the data.
 Each device has its own threshold, which is calibrated in advance as a multiple of the median absolute deviation of the reconstruction errors on a period without anomalies, and is stored in Amazon DynamoDB.</p>
-<p>As an anomalous event can affect several consecutive readings, the anomaly detection job merges the consecutive flagged readings of each device into segments, each of which is one anomaly, so that the agent triages the event once, and not once for each reading.
-The workflow of the anomaly detection job is shown in <a class="reference external" href="#figure-1">Figure 1</a>.</p>
+<p>As an anomalous event can affect several consecutive readings, the anomaly detection job merges the consecutive flagged readings of each device into segments, each of which is one anomaly, so that the agent triages the event once, and not once for each reading.</p>
+<p>The workflow of the anomaly detection job is shown in <a class="reference external" href="#figure-1">Figure 1</a>.</p>
 <div id="figure-1" class="figure-block">
 
 <img
