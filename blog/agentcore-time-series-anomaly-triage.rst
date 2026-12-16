@@ -4,11 +4,11 @@
     :tags: Amazon Bedrock AgentCore
     :category: Agentic AI
     :author: Flavia
-    :description: Build an agent that triages time series anomalies with Amazon Bedrock AgentCore
-    :keywords: Time Series, Anomaly Detection, Amazon Bedrock AgentCore, Amazon Timestream, Amazon SageMaker
+    :description: How to build an agent on Amazon Bedrock AgentCore that reviews time series anomalies against maintenance and incident reports before alerting the engineers.
+    :keywords: Time Series, Anomaly Detection, Amazon Bedrock AgentCore, Amazon Timestream for InfluxDB, Amazon SageMaker
     :image_src: https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/agentcore-time-series-anomaly-triage-architecture.png
     :image_alt: Architecture diagram of a scheduled anomaly detection job that stores readings in Amazon Timestream for InfluxDB, reconstructs them with a real-time model endpoint on Amazon SageMaker and reads anomaly thresholds from Amazon DynamoDB, and of a Strands agent on Amazon Bedrock AgentCore Runtime that queries the readings, retrieves reports from an Amazon Bedrock knowledge base backed by Amazon S3 and S3 Vectors, reads and saves its decisions in Amazon DynamoDB, and notifies the engineers through Amazon SNS.
-    :summary: An agent on Amazon Bedrock AgentCore that triages the anomalies flagged by a time series anomaly detection model, and notifies the engineers only about the anomalies that are not already known.
+    :summary: How to build an agent on Amazon Bedrock AgentCore that reviews time series anomalies against maintenance and incident reports before alerting the engineers.
 
 ###############################################################################################################################
 Triaging time series anomalies with an agent on Amazon Bedrock AgentCore

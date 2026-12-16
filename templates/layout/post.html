@@ -8,32 +8,35 @@
     <meta name="thumbnail" content="{{post.image_src}}">
     <meta property="og:description" content="{{post.description}}">
     <meta property="og:image" content="{{post.image_src}}">
+    {#- Structured data for search engines, built from the post's metadata.
+        dateModified is the ":modified:" field at the top of the post's .rst
+        file (YYYY-MM-DD), falling back to the publication date. -#}
+    {%- set published = post.date.strftime('%Y-%m-%d') %}
+    {%- set modified = (meta.modified if meta and meta.modified else published) %}
     <script type="application/ld+json">
-        {
+    {
       "@context": "https://schema.org",
-      "@type": "BlogPosting",
-      "headline": "{{post.title}}",
-      "image": "{{post.image_src}}",
-      "datePublished": "{{post.date}}T00:00:00Z",
-      "dateModified": "{{post.last_updated}}T00:00:00Z",
+      "@type": "TechArticle",
+      "headline": {{ post.title|string|tojson }},
+      "description": {{ post.description|tojson }},
+      "keywords": {{ post.keywords|tojson }},
+      "datePublished": {{ published|tojson }},
+      "dateModified": {{ modified|string|tojson }},
+      "image": {{ post.image_src|tojson }},
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": {{ pageurl|tojson }}
+      },
       "author": {
         "@type": "Person",
         "name": "Flavia Giammarino",
         "url": "https://flaviagiammarino.com",
         "sameAs": [
-            "https://github.com/flaviagiammarino",
-            "https://huggingface.co/flaviagiammarino",
-            "https://scholar.google.com/citations?user=fGy6rYEAAAAJ",
-            "https://loop.frontiersin.org/people/3212763",
-            "https://www.linkedin.com/in/flaviagiammarino",
-            "https://builder.aws.com/community/@flaviagiammarino"
+          "https://github.com/flaviagiammarino",
+          "https://huggingface.co/flaviagiammarino",
+          "https://scholar.google.com/citations?user=fGy6rYEAAAAJ",
+          "https://www.linkedin.com/in/flaviagiammarino"
         ]
-      },
-      "description": "{{post.description}}",
-      "keywords": "{{post.keywords}}",
-      "mainEntityOfPage": {
-        "@type": "WebPage",
-        "@id": "{{post.url}}"
       }
     }
     </script>

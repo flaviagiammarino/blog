@@ -1,14 +1,15 @@
 :layout: post
+:modified: 2026-12-16
 
 .. post:: November 24, 2026
     :tags: Amazon SageMaker
     :category: Foundation Models
     :author: Flavia
-    :description: Deploy the MOMENT time series foundation model on Amazon SageMaker
+    :description: Deploy the MOMENT time series foundation model on Amazon SageMaker for zero-shot anomaly detection with batch, asynchronous and real-time inference.
     :keywords: Time Series, Anomaly Detection, Foundation Model, Amazon SageMaker
     :image_src: https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/sagemaker-moment-anomaly-detection/moment-aws-architecture.png
     :image_alt: Architecture diagram of a SageMaker AI model, built from a PyTorch inference image in ECR and model artifacts in S3, serving a batch transform job, an asynchronous endpoint and a real-time endpoint.
-    :summary: A deployment of the pre-trained MOMENT foundation model on Amazon SageMaker for zero-shot time series anomaly detection, with batch, asynchronous and real-time inference.
+    :summary: Deploy the MOMENT time series foundation model on Amazon SageMaker for zero-shot anomaly detection with batch, asynchronous and real-time inference.
 
 ###############################################################################################################
 Zero-shot time series anomaly detection with the MOMENT foundation model on Amazon SageMaker
