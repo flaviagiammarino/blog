@@ -1271,10 +1271,10 @@ The outputs of the tools are truncated to 300 characters, and the final call wit
 <h2>5. Conclusion<a class="headerlink" href="#conclusion" title="Link to this heading">¶</a></h2>
 <p>This post showed how to build an agent on Amazon Bedrock AgentCore that triages the anomalies flagged by a time series anomaly detection model.
 The anomaly detection job reconstructs the readings of the devices with a time series model deployed on Amazon SageMaker,
-flags the readings whose reconstruction error exceeds a threshold, merges the consecutive flagged readings into anomalies, and invokes the agent to review them.</p>
+flags the readings whose reconstruction error exceeds a threshold, merges consecutive flagged readings into anomalies, and invokes the agent to review them.</p>
 <p>The agent investigates the anomalies with tools that query the readings in Amazon Timestream for InfluxDB, search the reports filed by the engineers in an Amazon Bedrock knowledge base, and look up its previous decisions logged in an Amazon DynamoDB table.
 The language model, Amazon Ergo, decides which tools to call, with which inputs and in which order.
-When the agent has enough information to make a decision, it classifies the anomalies as explained, known or unexplained, and notifies the engineers about the unexplained anomalies through Amazon SNS.</p>
+When the agent has enough information to make a decision, it classifies the anomalies as explained, known or unexplained, and notifies the engineers about the unexplained ones through Amazon SNS.</p>
 <p>The approach has four main practical limitations:</p>
 <ul class="simple">
 <li><p>An unexplained anomaly has no natural stopping point. The agent cannot confirm that no report exists, so the language model decides when it has searched enough, and it can make many tool calls before concluding that the anomaly is unexplained.</p></li>
