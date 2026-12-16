@@ -1167,9 +1167,9 @@ The outputs of the tools are truncated to 300 characters, and the final call wit
 
 This post showed how to build an agent on Amazon Bedrock AgentCore that triages the anomalies flagged by a time series anomaly detection model.
 The anomaly detection job reconstructs the readings of the devices with a time series model deployed on Amazon SageMaker,
-flags the readings whose reconstruction error exceeds a threshold, merges consecutive flagged readings into anomalies, and invokes the agent to review them.
+flags the readings whose reconstruction error exceeds a threshold, merges consecutive flagged readings into anomalies, and invokes the agent to investigate them.
 
-The agent investigates the anomalies with tools that query the readings in Amazon Timestream for InfluxDB, search the reports filed by the engineers in an Amazon Bedrock knowledge base, and look up its previous decisions logged in an Amazon DynamoDB table.
+The agent inspects the anomalies with tools that query the readings in Amazon Timestream for InfluxDB, search the reports filed by the engineers in an Amazon Bedrock knowledge base, and look up its previous decisions logged in an Amazon DynamoDB table.
 The language model, Amazon Ergo, decides which tools to call, with which inputs and in which order.
 When the agent has enough information to make a decision, it classifies the anomalies as explained, known or unexplained, and notifies the engineers about the unexplained ones through Amazon SNS.
 
