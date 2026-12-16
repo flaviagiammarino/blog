@@ -308,8 +308,7 @@ The aggregation is done by InfluxDB, and at most 200 intervals are returned, so 
             for _, row in intervals.iterrows()
         ]
 
-The second tool, ``retrieve_reports``, is the tool with which the agent finds out whether an anomaly is already known to the engineers,
-for instance because it was caused by planned maintenance, or because an incident is already open for it.
+The second tool, ``retrieve_reports``, is the tool with which the agent finds out whether an anomaly is already known to the engineers.
 It searches the reports in the Bedrock knowledge base using a query and metadata filters specified by the language model.
 The tool returns the five reports that are most similar to the query, each with its metadata, its full text and its similarity score.
 
@@ -380,7 +379,7 @@ The tool returns the five reports that are most similar to the query, each with 
         ]
 
 The third tool, ``get_decisions``, is the tool with which the agent verifies whether an anomaly was already triaged, and whether the engineers were notified about it.
-The language model provides the device and a time window, and the tool returns the decisions taken on the anomalies of that device that were detected in the window, which it reads from the DynamoDB table.
+The language model provides the device and a time window, and the tool returns the decisions taken on the anomalies of that device that were detected in that time window, which it reads from the DynamoDB table.
 
 .. code:: python
 
@@ -1122,10 +1121,7 @@ and the numbers of input and output tokens, which are the totals across the lang
       - 4,868
       - 551
 
-The agent reads its previous decisions in every invocation, although the system prompt does not ask for it.
-The explained and the known anomalies take two or three language model calls and less than ten seconds.
-The unexplained ones take up to five language model calls and up to six knowledge base searches, as the agent repeats the search with different queries and filters
-before concluding that no report accounts for the anomaly.
+The table shows that the explained and the known anomalies take two or three language model calls and less than ten seconds, while the unexplained ones take up to five language model calls and up to six knowledge base searches, as the agent repeats the search with different queries and filters before concluding that no report accounts for the anomaly.
 
 The trace of invocation 4, in which the spike on device C is classified as unexplained, is shown below.
 It contains the text written by the language model, and the tool calls, with the inputs chosen by the language model and the outputs returned by the tools.
@@ -1166,23 +1162,16 @@ The outputs of the tools are truncated to 300 characters, and the final call wit
     [tool] send_notification({"subject": "Unexplained anomaly on device C at 2026-12-03 06:54 UTC", "message": "Device C showed a single-reading spike at 2026-12-03 06:54 UTC: observed 48.92 vs expected 23.95 (max absolute error 24.97, device threshold 9.03). Readings were normal all night until this spike. A visual-only inspection (INS-0001, 06:29-07:16 UTC) was in progress, but it involves no operational changes and does not account for the spike. No open incident or prior decisions exist for device C. Please investigate."})
         -> {"message_id": "e1420708-fc59-5544-b2c1-64929ae0d0df"}
 
-The agent starts with three tool calls in parallel: it retrieves the readings around the spike, the reports on device C and on the site, and its previous decisions on the device.
-The search returns the inspection report, and there are no previous decisions.
-The agent then searches for incident reports on device C, looks for previous decisions over a longer period, and retrieves the readings of the device since midnight,
-none of which shows an earlier problem.
-As the inspection is visual only and does not account for the spike, the agent concludes that the anomaly is unexplained and notifies the engineers.
-
 5. Conclusion
 ***************************************************************************************************************
 
 This post showed how to build an agent on Amazon Bedrock AgentCore that triages the anomalies flagged by a time series anomaly detection model.
 The anomaly detection job reconstructs the readings of the devices with a time series model deployed on Amazon SageMaker,
-flags the readings whose reconstruction error exceeds a threshold, and merges the consecutive flagged readings into anomalies.
-It then invokes the agent once for each new or ongoing anomaly.
+flags the readings whose reconstruction error exceeds a threshold, merges the consecutive flagged readings into anomalies, and invokes the agent to review them.
 
-The agent investigates the anomaly with tools that query the readings in Amazon Timestream for InfluxDB, search the reports filed by the engineers in an Amazon Bedrock knowledge base, and look up its previous decisions logged in an Amazon DynamoDB table.
+The agent investigates the anomalies with tools that query the readings in Amazon Timestream for InfluxDB, search the reports filed by the engineers in an Amazon Bedrock knowledge base, and look up its previous decisions logged in an Amazon DynamoDB table.
 The language model, Amazon Ergo, decides which tools to call, with which inputs and in which order.
-When the agent has enough information to make a decision, it classifies the anomaly as explained, known or unexplained, and notifies the engineers through Amazon SNS if the anomaly is unexplained.
+When the agent has enough information to make a decision, it classifies the anomalies as explained, known or unexplained, and notifies the engineers about the unexplained anomalies through Amazon SNS.
 
 The approach has four main practical limitations:
 
