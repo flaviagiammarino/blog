@@ -6,7 +6,7 @@
     :author: Flavia
     :description: How to build an agent on Amazon Bedrock AgentCore that reviews time series anomalies against maintenance and incident reports before alerting the engineers.
     :keywords: Time Series, Anomaly Detection, Amazon Bedrock AgentCore, Amazon Timestream for InfluxDB, Amazon SageMaker
-    :image_src: https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/agentcore-time-series-anomaly-triage-architecture.png
+    :image_src: https://flaviagiammarino.s3.eu-west-1.amazonaws.com/agentcore-time-series-anomaly-triage/aws-architecture.png
     :image_alt: Architecture diagram of a scheduled anomaly detection job that stores readings in Amazon Timestream for InfluxDB, reconstructs them with a real-time model endpoint on Amazon SageMaker and reads anomaly thresholds from Amazon DynamoDB, and of a Strands agent on Amazon Bedrock AgentCore Runtime that queries the readings, retrieves reports from an Amazon Bedrock knowledge base backed by Amazon S3 and S3 Vectors, reads and saves its decisions in Amazon DynamoDB, and notifies the engineers through Amazon SNS.
     :summary: How to build an agent on Amazon Bedrock AgentCore that reviews time series anomalies against maintenance and incident reports before alerting the engineers.
 
@@ -17,7 +17,7 @@ Triaging time series anomalies with an agent on Amazon Bedrock AgentCore
 .. raw:: html
 
     <img
-        src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/agentcore-time-series-anomaly-triage-architecture.png"
+        src="https://flaviagiammarino.s3.eu-west-1.amazonaws.com/agentcore-time-series-anomaly-triage/aws-architecture.png"
         class="figure-image"
         alt="Architecture diagram of a scheduled anomaly detection job that stores readings in Amazon Timestream for InfluxDB, reconstructs them with a real-time model endpoint on Amazon SageMaker and reads anomaly thresholds from Amazon DynamoDB, and of a Strands agent on Amazon Bedrock AgentCore Runtime that queries the readings, retrieves reports from an Amazon Bedrock knowledge base backed by Amazon S3 and S3 Vectors, reads and saves its decisions in Amazon DynamoDB, and notifies the engineers through Amazon SNS."
     >
@@ -72,7 +72,7 @@ The workflow of the anomaly detection job is shown in `Figure 1 <#figure-1>`_.
     <div id="figure-1" class="figure-block">
 
     <img
-        src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-detection-job.png"
+        src="https://flaviagiammarino.s3.eu-west-1.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-detection-job.png"
         class="figure-image narrow"
         alt="Workflow diagram of the anomaly detection job: the most recent readings of each device are read from the database and reconstructed with the model, the readings with an error above the threshold are flagged, consecutive flagged readings are merged into anomalies, and the agent is invoked on each new or ongoing anomaly."
     >
@@ -130,7 +130,7 @@ The workflow of the agent is shown in `Figure 2 <#figure-2>`_.
     <div id="figure-2" class="figure-block">
 
     <img
-        src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-triage-agent.png"
+        src="https://flaviagiammarino.s3.eu-west-1.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-triage-agent.png"
         class="figure-image"
         alt="Workflow diagram of the anomaly triage agent: the agent investigates a new or ongoing anomaly using three tools, which query the readings in the database, search the reports in the knowledge base and read the previous decisions in the table; it classifies the anomaly as explained, known or unexplained, notifies the engineers if the anomaly is unexplained and they have not yet been notified, and saves the decision in the table."
     >
@@ -609,7 +609,7 @@ The readings from *T* onwards contain six anomalies, and are used for running th
     <div id="figure-3" class="figure-block">
 
     <img
-        src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/time-series.png"
+        src="https://flaviagiammarino.s3.eu-west-1.amazonaws.com/agentcore-time-series-anomaly-triage/time-series.png"
         class="figure-image"
         alt="Time series plots of the readings of devices A, B, C and D from December 1 to December 3, with a dashed vertical line at the deployment time, December 1 at 17:04 UTC, and arrows at the six anomalies: zero readings on device A on December 2 at 05:56 UTC, spikes on device B on December 1 at 19:40 UTC and on December 2 at 22:52 UTC, a spike on device C on December 3 at 06:54 UTC, and zero readings on devices C and D on December 3 at 15:32 UTC."
     >
@@ -772,7 +772,7 @@ The email that the engineers receive is shown below the decision.
     <div id="figure-4" class="figure-block">
 
     <img
-        src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-B-20261201-1945.png"
+        src="https://flaviagiammarino.s3.eu-west-1.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-B-20261201-1945.png"
         class="figure-image"
         alt="Observed and expected readings of device B around the anomaly detected on December 1 at 19:45 UTC, which the agent classified as unexplained."
     >
@@ -828,7 +828,7 @@ so the agent classifies the anomaly as explained and does not notify the enginee
     <div id="figure-5" class="figure-block">
 
     <img
-        src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-A-20261202-0600.png"
+        src="https://flaviagiammarino.s3.eu-west-1.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-A-20261202-0600.png"
         class="figure-image"
         alt="Observed and expected readings of device A around the anomaly detected on December 2 at 06:00 UTC, which the agent classified as explained."
     >
@@ -858,7 +858,7 @@ The agent finds the open incident and its own decision on the first spike, and c
     <div id="figure-6" class="figure-block">
 
     <img
-        src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-B-20261202-2255.png"
+        src="https://flaviagiammarino.s3.eu-west-1.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-B-20261202-2255.png"
         class="figure-image"
         alt="Observed and expected readings of device B around the anomaly detected on December 2 at 22:55 UTC, which the agent classified as known."
     >
@@ -889,7 +889,7 @@ The email that the engineers receive is shown below the decision.
     <div id="figure-7" class="figure-block">
 
     <img
-        src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-C-20261203-0655.png"
+        src="https://flaviagiammarino.s3.eu-west-1.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-C-20261203-0655.png"
         class="figure-image"
         alt="Observed and expected readings of device C around the anomaly detected on December 3 at 06:55 UTC, which the agent classified as unexplained."
     >
@@ -939,7 +939,7 @@ The agent finds its previous decision and does not notify the engineers a second
     <div id="figure-8" class="figure-block">
 
     <img
-        src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-C-20261203-0700.png"
+        src="https://flaviagiammarino.s3.eu-west-1.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-C-20261203-0700.png"
         class="figure-image"
         alt="Observed and expected readings of device C around the anomaly detected on December 3 at 07:00 UTC, which the agent classified as unexplained."
     >
@@ -971,7 +971,7 @@ The last reading available at the detection time is the one at 15:34 UTC, so the
     <div id="figure-9" class="figure-block">
 
     <img
-        src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-C-20261203-1535.png"
+        src="https://flaviagiammarino.s3.eu-west-1.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-C-20261203-1535.png"
         class="figure-image"
         alt="Observed and expected readings of device C around the anomaly detected on December 3 at 15:35 UTC, which the agent classified as explained."
     >
@@ -1000,7 +1000,7 @@ The agent reaches the same decision on device D, on the basis of the same site n
     <div id="figure-10" class="figure-block">
 
     <img
-        src="https://flavia-giammarino-blog.s3.eu-west-2.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-D-20261203-1535.png"
+        src="https://flaviagiammarino.s3.eu-west-1.amazonaws.com/agentcore-time-series-anomaly-triage/anomaly-D-20261203-1535.png"
         class="figure-image"
         alt="Observed and expected readings of device D around the anomaly detected on December 3 at 15:35 UTC, which the agent classified as explained."
     >
